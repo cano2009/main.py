@@ -1,0 +1,4 @@
+# Keep personal Instagram data out of the repo
+non_followers.csv
+non_followers.txt
+unfollow_list.html
