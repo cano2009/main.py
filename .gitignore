@@ -1,0 +1,41 @@
+# Unity-generated (never commit)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.vs/
+.vsconfig
+.gradle/
+ExportedObj/
+crashlytics-build.properties
+
+# Unity meta-generated artifacts
+*.apk
+*.aab
+*.unitypackage
+*.app
+sysinfo.txt
+
+# IDE
+.idea/
+*.csproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets — never commit real keys/tokens/webhooks
+*.env
+.env.*
+secrets.json
