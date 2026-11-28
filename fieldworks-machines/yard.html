@@ -244,15 +244,16 @@ function marketTick(dt) {
 const price = (c) => { if (MARKET.m[c] === undefined) { MARKET.acc = 600; marketTick(0); } return CROPS[c].value * MARKET.m[c]; };
 // seed: sowing a crop costs about 30% of what a full field of it sells for at its base price, paid when the tractor
 // heads out to sow. Cheap quick crops are low-risk; dear slow ones pay more but tie up money and time.
-function seedCost(crop) {
-  const C = CROPS[crop], d = C.density, n = fieldSim.plants.filter((p) => d >= 1 || (d >= 0.5 ? p.col % 2 === 0 : p.col % 2 === 0 && p.row % 2 === 0)).length;
+function seedCost(crop, Fd) {
+  const C = CROPS[crop], d = C.density, n = (Fd || fieldSim).plants.filter((p) => d >= 1 || (d >= 0.5 ? p.col % 2 === 0 : p.col % 2 === 0 && p.row % 2 === 0)).length;
   return Math.max(5, Math.round(n / C.plantsPerItem * C.value * 0.3));
 }
 let lastSeed = 0;
-function startFarmJob(job) {
-  if (job !== 'seed') return tractorSim.startJob(job, fieldSim);
-  const c = seedCost(fieldSim.next); if (c > wallet) { toast(`Seed for ${CROPS[fieldSim.next].name.toLowerCase()} costs ${money(c)}: not enough money`); return false; }
-  if (!tractorSim.startJob(job, fieldSim)) return false;
+function startFarmJob(job, Fd) {
+  Fd = Fd || fieldSim;
+  if (job !== 'seed') return tractorSim.startJob(job, Fd);
+  const c = seedCost(Fd.next, Fd); if (c > wallet) { toast(`Seed for ${CROPS[Fd.next].name.toLowerCase()} costs ${money(c)}: not enough money`); return false; }
+  if (!tractorSim.startJob(job, Fd)) return false;
   wallet -= c; lastSeed = c; return true;
 }
 const trendArrow = (c) => (MARKET.t[c] > 0.006 ? '▲' : MARKET.t[c] < -0.006 ? '▼' : '–');
@@ -460,6 +461,86 @@ function paintField() {
 }
 buildFieldMeshes();
 const field = fieldSim;
+
+// ---------- second field: a plot north of the pump jack the player can buy. It has its own soil, fence, sprinklers
+// (watered from the storage tank) and crop, and the tractor reaches it through a west gate. ----------
+const FIELD2 = { x0: 18, x1: 31, z0: -18, z1: -8.5, price: 6000 };
+const field2 = new FieldSim(FIELD2); field2.autoFarm = false; field2.crop = 'radish'; field2.next = 'radish';
+field2.gate = { x: FIELD2.x0 - 0.8, z: -9.6 }; field2.via = [{ x: 15.6, z: -8.4 }];
+field2.plants.forEach((p) => { p.state = 'stubble'; p.g = 0; });   // bought as rough ground: plow it first
+let field2Owned = false;
+const FIELDS = [fieldSim, field2];
+const field2G = new THREE.Group(); scene.add(field2G);
+const field2Mats = [], field2Heads = [];
+{
+  const F = FIELD2, W = F.x1 - F.x0, D = F.z1 - F.z0, cx = (F.x0 + F.x1) / 2, cz = (F.z0 + F.z1) / 2;
+  // soil, sharing the main field's texture and wet-to-dry colour
+  const mk = (rep) => { const m = soilMats[0].clone(); m.map = soilMats[0].map.clone(); m.map.needsUpdate = true; m.map.repeat.set(rep[0], rep[1]); field2Mats.push(m); return m; };
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, 0.1, D + 0.6), mk([W / 1.5, D / 1.5])); bed.position.set(cx, 0.03, cz); bed.receiveShadow = true; field2G.add(bed);
+  const rows = Math.round(D / 0.5), gs = [];
+  for (let j = 0; j < rows; j++) gs.push(new THREE.CylinderGeometry(0.17, 0.17, W, 10, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.55, 1).translate(cx, 0.075, F.z0 + (j + 0.5) * D / rows));
+  const ridge = new THREE.Mesh(mergeBufferGeometries(gs, false), mk([W / 1.5, 1])); ridge.receiveShadow = true; field2G.add(ridge);
+  // post-and-rail fence with a gate gap on the west side
+  const post = Y.flat('#7a5a3c', { roughness: 0.85 }), rail = Y.flat('#a07a50', { roughness: 0.8 }), railD = Y.flat('#8a6642', { roughness: 0.82 }), strip = Y.flat('#9c917f', { roughness: 0.95 });
+  const side = (ax, az, bx, bz) => {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 2.4)), yaw = -Math.atan2(bz - az, bx - ax);
+    for (let k = 0; k <= n; k++) { const t = k / n; Y.cyl(0.075, 0.083, 1.2, 10, post, ax + (bx - ax) * t, 0.6, az + (bz - az) * t, field2G); }
+    [0.35, 0.68, 1.0].forEach((y, i) => { const m = Y.box(L, 0.09, 0.045, i === 1 ? railD : rail, (ax + bx) / 2, y, (az + bz) / 2, field2G); m.rotation.y = yaw; });
+    const st = Y.box(L + 0.2, 0.02, 0.36, strip, (ax + bx) / 2, 0.01, (az + bz) / 2, field2G); st.rotation.y = yaw;
+  };
+  const x0 = F.x0 - 0.8, x1 = F.x1 + 0.8, z0 = F.z0 - 0.8, z1 = F.z1 + 0.8, g = field2.gate.z;
+  side(x0, z1, x1, z1); side(x1, z1, x1, z0); side(x1, z0, x0, z0); side(x0, z0, x0, g - 1.1); side(x0, g + 1.1, x0, z1);
+  [-1, 1].forEach((sg) => Y.cyl(0.1, 0.11, 1.4, 10, post, x0, 0.7, g + sg * 1.1, field2G));
+  // three sprinkler risers down the middle, fed from the tank; their heads turn while watering
+  [F.x0 + W * 0.2, cx, F.x1 - W * 0.2].forEach((x) => {
+    Y.cyl(0.03, 0.03, 1.1, 8, Y.C.steel, x, 0.55, cz, field2G); Y.box(0.2, 0.06, 0.2, Y.C.dark, x, 0.08, cz, field2G);
+    const h = new THREE.Group(); h.position.set(x, 1.12, cz); field2G.add(h);
+    Y.cyl(0.05, 0.05, 0.08, 8, Y.C.yellow, 0, 0, 0, h); Y.box(0.36, 0.03, 0.03, Y.C.steel, 0.14, 0.02, 0, h); field2Heads.push(h);
+  });
+  Y.tube([[F.x0 + W * 0.2, 0.08, cz], [F.x1 - W * 0.2, 0.08, cz]], 0.03, Y.C.dark, field2G, { seg: 2 });
+  stylize(field2G);
+}
+// a 'for sale' sign until it is bought
+const saleSign = new THREE.Group(); saleSign.position.set(FIELD2.x0 - 1.6, 0, -11.5); scene.add(saleSign);
+Y.box(0.1, 1.6, 0.1, Y.C.woodDark, 0, 0.8, 0, saleSign);
+{ const l = Y.label(1.2, 0.7, ['FIELD FOR SALE', `${money(FIELD2.price)}`], { bg: '#f2c21f' }); l.position.set(0, 1.45, 0.06); l.rotation.y = -Math.PI / 2; saleSign.add(l); }
+// crop meshes for the second field: one instanced mesh per growth stage, like the main field
+const f2View = { meshes: [], tilled: null, crop: null };
+function buildField2() {
+  f2View.meshes.forEach((m) => field2G.remove(m)); if (f2View.tilled) field2G.remove(f2View.tilled);
+  const mk = (geo) => { const m = new THREE.InstancedMesh(geo, LP.material(), field2.plants.length); m.castShadow = true; m.receiveShadow = true; m.count = 0; m.frustumCulled = false; field2G.add(m); return m; };
+  f2View.meshes = HD.stages(field2.crop, 1).map((g) => { const m = mk(g); m.material = HD.material(); return m; }); f2View.tilled = mk(LP.tilledGeo()); f2View.crop = field2.crop;
+}
+function paintField2() {
+  field2G.visible = field2Owned; saleSign.visible = !field2Owned; if (!field2Owned) return;
+  if (f2View.crop !== field2.crop) buildField2();
+  const cnt = [0, 0, 0, 0, 0, 0, 0]; let tl = 0;
+  field2.plants.forEach((p) => {
+    const st = field2.stageOf(p); fQ.setFromAxisAngle(UP, p.rot);
+    if (st < 0) { if (p.col % 2 === 0) { fS.setScalar(1.6); fM4.compose(fP.set(p.x, 0.15, p.z), fQ, fS); f2View.tilled.setMatrixAt(tl++, fM4); } return; }
+    if (!p.use) return;
+    const m = f2View.meshes[st], i = cnt[st]++;
+    fS.setScalar(1.35 * p.size * (st >= 5 ? 1 : 0.8 + Math.min(1, p.g) * 0.25)); fM4.compose(fP.set(p.x, 0.15, p.z), fQ, fS); m.setMatrixAt(i, fM4);
+    fC.setRGB(1, 1, 1).lerp(DRY, st === 6 ? 0 : 1 - Math.min(1, p.wet * 2.2)).multiplyScalar(0.92 + p.shade * 0.16); m.setColorAt(i, fC);
+  });
+  f2View.meshes.forEach((m, k) => { m.count = cnt[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  f2View.tilled.count = tl; f2View.tilled.instanceMatrix.needsUpdate = true;
+  const w = Math.min(1, field2.wetness() * 1.25); field2Mats.forEach((m) => m.color.copy(SOIL_DRY).lerp(SOIL_WET, w));
+}
+buildField2(); paintField2();
+// sprinklers: when the second field dries below half, they water it from the storage tank (5 L per minute per riser)
+let sprinkling = false;
+function tickField2(dt) {
+  if (!field2Owned) return;
+  field2.rain = weather === 'rain';
+  field2.tick(dt, { x: 1e6, z: 1e6 }, 0, false);
+  const dry = field2.wetness();
+  if (dry < 0.45) sprinkling = true; else if (dry > 0.8) sprinkling = false;
+  if (sprinkling && grid.powered.pump) {
+    const got = tank.draw(15 * dt / 60); if (got <= 0) { sprinkling = false; return; }
+    const k = dt / 900; field2.plants.forEach((p) => { p.wet = Math.min(1, p.wet + k); });
+  }
+}
 
 // ---------- processing line (washer, cutter and sorter, packer) ----------
 const lineG = new THREE.Group(); lineG.position.set(0, 0, LZ); scene.add(lineG);
@@ -828,7 +909,7 @@ function loads() {
 let refillLpm = 0, autoMissionT = 0;
 const TRACTOR_CB = {
   attach: (n) => attachImpl(n), detach: (n) => detachImpl(n),
-  unload: (n) => { const room = Math.max(0, 200 - lineSim.bin.length), k = Math.min(n, room); if (k) lineSim.addToBin(fieldSim.crop, k, price(fieldSim.crop), fieldSim.takeGrades(k)); return k; }
+  unload: (n) => { const Fd = tractorSim.field || fieldSim, room = Math.max(0, 200 - lineSim.bin.length), k = Math.min(n, room); if (k) lineSim.addToBin(Fd.crop, k, price(Fd.crop), Fd.takeGrades(k)); return k; }
 };
 function simStep(dt) {
   gameT += dt; if (clockRuns) hour = (hour + dt / 3600) % 24; marketTick(dt);
@@ -846,11 +927,16 @@ function simStep(dt) {
   const before = drone.liquidL; drone.tick(dt, env, tank); refillLpm = Math.max(0, drone.liquidL - before) / dt * 60;
   tank.tick(dt, pump.flowLpm, troughL / dt * 60 + refillLpm);
   fieldSim.tick(dt, drone.pos, drone.level.swath, drone.spraying);
-  tractorSim.tick(dt, fieldSim, TRACTOR_CB);
-  if (fieldSim.autoFarm && tractorSim.state === 'parked' && tractorSim.on && tractorSim.fuel > 2) {
-    const job = fieldSim.ripe() > 0.9 ? 'harvest' : fieldSim.stubble() > 0.5 ? 'plow' : fieldSim.tilled() > 0.5 ? 'seed' : null;
-    if (job && startFarmJob(job)) toast({ harvest: 'The field is ready: the tractor goes out to harvest', plow: 'Harvest done: the tractor plows the stubble', seed: `Plowed: the tractor sows ${CROPS[fieldSim.next].name.toLowerCase()} (seed ${money(lastSeed)})` }[job]);
-  }
+  tickField2(dt);
+  tractorSim.tick(dt, tractorSim.field || fieldSim, TRACTOR_CB);
+  FIELDS.forEach((Fd) => {   // auto farming, per field: the tractor does whichever owned field is ready
+    if (Fd === field2 && !field2Owned) return;
+    if (!(Fd.autoFarm && tractorSim.state === 'parked' && tractorSim.on && tractorSim.fuel > 2)) return;
+    const job = Fd.ripe() > 0.9 ? 'harvest' : Fd.stubble() > 0.5 ? 'plow' : Fd.tilled() > 0.5 ? 'seed' : null;
+    const nm = Fd === field2 ? 'field 2' : 'the field';
+    if (job && startFarmJob(job, Fd)) toast({ harvest: `${nm} is ready: the tractor goes out to harvest`, plow: `Harvest done: the tractor plows ${nm}`, seed: `Plowed: the tractor sows ${CROPS[Fd.next].name.toLowerCase()} in ${nm} (seed ${money(lastSeed)})` }[job]);
+  });
+
   wallet += chain.tick(dt);
   { const r = pgrid.tick(dt, { wind: env.wind, powered: grid.powered.line }); partsKw = r.kw; wallet += r.earned; }
   core.powered = grid.powered.line && find(coreB, 'power').links.length > 0; wallet += core.tick(dt);
@@ -1794,6 +1880,7 @@ function animateChain(dt) {
 const BUILD = { kind: null, rot: 0, ghost: null, x: 0, z: 0, ok: false };
 const ghostOK = new THREE.MeshBasicMaterial({ color: 0x3fd27a, transparent: true, opacity: 0.35, depthWrite: false }), ghostBad = new THREE.MeshBasicMaterial({ color: 0xff5a48, transparent: true, opacity: 0.35, depthWrite: false });
 const NO_BUILD = [[-4.8, 14.2, 3.0, 24.2], [FIELD.x0 - 1.5, FIELD.z0 - 1.5, FIELD.x1 + 1.5, FIELD.z1 + 1.5], [-3, 11.6, 13.8, 14.6], [3, 13.6, 13, 19.2], [5.5, 4.6, 13.4, 11.4]];
+NO_BUILD.push([FIELD2.x0 - 1.5, FIELD2.z0 - 1.5, FIELD2.x1 + 1.5, FIELD2.z1 + 1.5]);   // the second field
 function footprint(kind, rot) { const [w, d] = BD.BUILDINGS[kind].size, q = Math.round(rot / (Math.PI / 2)) % 2; return q ? [d + 0.4, w + 0.4] : [w + 0.4, d + 0.4]; }
 function canPlace(kind, x, z, rot) {
   const [w, d] = footprint(kind, rot), x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
@@ -1933,6 +2020,7 @@ function snapshot() {
   const lv = {}, cond = {}; Object.entries(SIMLIST()).forEach(([k, sm]) => { lv[k] = sm.levelIndex; cond[k] = +sm.condition.toFixed(2); });
   return { v: 1, t: Date.now(), wallet: Math.round(wallet * 100) / 100, hour, lv, cond, genL: gsim.levelIndex, genFuel: gsim.fuel, tankL: tank.volumeL, soc: grid.soc, gridEarned: grid.earned,
     market: { m: MARKET.m, t: MARKET.t, acc: MARKET.acc, seed: MARKET.seed },
+    field2: field2Owned ? { crop: field2.crop, next: field2.next, auto: field2.autoFarm, p: field2.plants.map((p) => [Math.round(p.g * 1000) / 1000, p.state[0], Math.round(p.wet * 100) / 100]) } : null,
     field: { crop: fieldSim.crop, next: fieldSim.next, auto: fieldSim.autoFarm, harvested: fieldSim.harvested, p: fieldSim.plants.map((p) => [Math.round(p.g * 1000) / 1000, p.state[0], Math.round(p.wet * 100) / 100, Math.round(p.n * 1000) / 1000, Math.round(p.comp * 1000) / 1000, Math.round(p.org * 1000) / 1000]), lastCrop: fieldSim.lastCrop, mono: fieldSim.mono },
     line: { earned: lineSim.earned, sold: lineSim.sold, bin: lineSim.bin.length }, chainS: { earned: chain.earned, sold: chain.sold, made: chain.made }, tractorFuel: tractorSim.fuel,
     tech: { dig: { massKg: digester.massKg, gasM3: digester.gasM3, tempC: digester.tempC, digestateL: digester.digestateL, mode: digester.mode, queue: digester.queue.slice(0, 40) },
@@ -1957,6 +2045,7 @@ function applySave(s) {
   fieldSim.crop = s.field.crop; fieldSim.next = s.field.next; fieldSim.autoFarm = s.field.auto; fieldSim.harvested = s.field.harvested; fieldSim.applyDensity();
   fieldSim.plants.forEach((p, i) => { const r = s.field.p[i]; p.g = r[0]; p.state = st[r[1]] || 'growing'; p.wet = r[2]; if (r.length >= 6) { p.n = r[3]; p.comp = r[4]; p.org = r[5]; } });
   fieldSim.lastCrop = s.field.lastCrop || null; fieldSim.mono = !!s.field.mono;
+  if (s.field2 && Array.isArray(s.field2.p)) { field2Owned = true; field2.crop = CROPS[s.field2.crop] ? s.field2.crop : 'radish'; field2.next = CROPS[s.field2.next] ? s.field2.next : field2.crop; field2.autoFarm = !!s.field2.auto; field2.applyDensity(); field2.plants.forEach((p, i) => { const r = s.field2.p[i]; if (!r) return; p.g = r[0]; p.state = st[r[1]] || 'growing'; p.wet = r[2]; }); }
   if (s.tech) {
     const d = s.tech.dig, w = s.tech.stw; Object.assign(digester, { massKg: d.massKg, gasM3: d.gasM3, tempC: d.tempC, digestateL: d.digestateL, mode: d.mode || 'auto', queue: (d.queue || []).filter((c) => CROPS[c]) });
     Object.assign(steward, { tankL: w.tankL, auto: w.auto !== false, nTarget: w.nTarget || 0.5 }); steward.rover.batt = w.batt; steward.rover.tankL = w.roverL;
@@ -2010,12 +2099,13 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   setMin(min); $('guide-min').onclick = () => setMin(!min);
   if (BASIC && !saved) fieldSim.autoFarm = false;   // a new basic farm: the player starts each job; auto farming is one tap away
   const STEPS = ['Plow', 'Sow', 'Grow', 'Harvest', 'Sell'];
-  const job = (j) => { if (startFarmJob(j)) { toast({ plow: 'The tractor heads out to plow', seed: `The tractor heads out to sow ${CROPS[fieldSim.next].name.toLowerCase()} (seed ${money(lastSeed)})`, harvest: 'The tractor heads out to harvest' }[j]); draw(true); } else toast('The tractor is busy'); };
+  let GF = fieldSim;
+  const job = (j) => { if (startFarmJob(j, GF)) { toast({ plow: 'The tractor heads out to plow', seed: `The tractor heads out to sow ${CROPS[fieldSim.next].name.toLowerCase()} (seed ${money(lastSeed)})`, harvest: 'The tractor heads out to harvest' }[j]); draw(true); } else toast('The tractor is busy'); };
   const fast = () => { const want = speed >= 60 ? 1 : 60; const b = document.querySelector(`[data-speed="${want}"]`); if (b) b.click(); else speed = want; draw(true); };
-  const cropCycle = () => { const L = Object.keys(CROPS), k = (L.indexOf(fieldSim.next) + 1) % L.length; fieldSim.next = L[k]; draw(true); };
+  const cropCycle = () => { const L = Object.keys(CROPS), k = (L.indexOf(GF.next) + 1) % L.length; GF.next = L[k]; draw(true); };
   let last = '';
   function draw(force) {
-    const T = tractorSim, F = fieldSim, C = CROPS[F.next], busy = T.state !== 'parked';
+    const T = tractorSim, F = GF, C = CROPS[F.next], busy = T.state !== 'parked' && (T.field || fieldSim) === F;
     let step, msg, sub, bar = null, market = false; const acts = [];
     const fastBtn = (go) => acts.push(['fast', speed >= 60 ? 'Normal speed' : 'Fast-forward', go]);
     if (busy) {
@@ -2026,11 +2116,12 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     } else if (F.ripe() > 0.9) { step = 3; msg = `${CROPS[F.crop].name} is ready`; sub = `Sells for $${price(F.crop).toFixed(2)} ${trendArrow(F.crop)} today. The trailer takes it to the packing line.`; acts.push(['harvest', 'Harvest', true]); }
     else if (F.stubble() > 0.5) { step = 0; msg = 'Plow the stubble'; sub = 'Turn the old crop into the soil before sowing again.'; acts.push(['plow', 'Plow', true]); }
     else if (F.tilled() > 0.5) {
+      if (T.state !== 'parked') acts.push(['note', 'The tractor is busy on the other field', false]);
       step = 1; msg = `Sow ${C.name.toLowerCase()}`;
       const best = Object.keys(CROPS).sort((a, b) => price(b) / CROPS[b].growHours - price(a) / CROPS[a].growHours)[0];
-      const sc = seedCost(F.next), ret = Math.round(sc / 0.3 * MARKET.m[F.next]);
+      const sc = seedCost(F.next, F), ret = Math.round(sc / 0.3 * MARKET.m[F.next]);
       sub = `${C.growHours} h to grow, sells for $${price(F.next).toFixed(2)} ${trendArrow(F.next)} today. Seed ${money(sc)}, field worth about ${money(ret)} now.`;
-      acts.push(['seed', `Sow (${money(seedCost(F.next))})`, true], ['crop', 'Change crop', false]);
+      acts.push(['seed', `Sow (${money(seedCost(F.next, F))})`, true], ['crop', 'Change crop', false]);
       if (best !== F.next) acts.push(['best', `Best now: ${CROPS[best].name}`, false]);
       market = true;
     }
@@ -2043,6 +2134,8 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
       fastBtn(w >= 0.35);
     }
     acts.push(['auto', `Auto farming: ${F.autoFarm ? 'on' : 'off'}`, false]);
+    if (field2Owned) acts.unshift(['f1', 'Field 1', GF === fieldSim], ['f2', 'Field 2', GF === field2]);
+    else acts.push(['buy2', `Buy field 2 (${money(FIELD2.price)})`, false]);
     const mk = market ? Object.keys(CROPS).sort((a, b) => price(b) - price(a)).slice(0, 4).map((c) => `${CROPS[c].name} $${price(c).toFixed(2)} ${trendArrow(c)}`).join(' · ') : '';
     const key = [step, msg, sub, mk, bar === null ? '' : Math.round(bar * 50), acts.map((a) => a[1]).join()].join('|');
     if (!force && key === last) return; last = key;
@@ -2055,13 +2148,16 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     const b = e.target.closest('[data-g]'); if (!b) return; const id = b.dataset.g;
     if (id === 'plow' || id === 'seed' || id === 'harvest') job(id);
     else if (id === 'crop') cropCycle();
-    else if (id === 'best') { fieldSim.next = Object.keys(CROPS).sort((a, b) => price(b) / CROPS[b].growHours - price(a) / CROPS[a].growHours)[0]; toast(`Next crop: ${CROPS[fieldSim.next].name}, the best price per hour of growing right now`); draw(true); }
+    else if (id === 'f1' || id === 'f2') { GF = id === 'f1' ? fieldSim : field2; draw(true); }
+    else if (id === 'buy2') { if (wallet < FIELD2.price) toast(`Field 2 costs ${money(FIELD2.price)}`); else { wallet -= FIELD2.price; field2Owned = true; GF = field2; paintField2(); toast('Field 2 is yours: plow it, then sow. Sprinklers water it from the storage tank'); save(); draw(true); } }
+    else if (id === 'note') { /* information only */ }
+    else if (id === 'best') { GF.next = Object.keys(CROPS).sort((a, b) => price(b) / CROPS[b].growHours - price(a) / CROPS[a].growHours)[0]; toast(`Next crop: ${CROPS[GF.next].name}, the best price per hour of growing right now`); draw(true); }
     else if (id === 'fast') fast();
     else if (id === 'water') { drone.newMission(); toast('The drone takes off to water the field'); }
-    else if (id === 'auto') { fieldSim.autoFarm = !fieldSim.autoFarm; toast(fieldSim.autoFarm ? 'Auto farming on: the tractor starts each job when the field is ready' : 'Auto farming off: you start each job'); draw(true); }
+    else if (id === 'auto') { GF.autoFarm = !GF.autoFarm; toast(GF.autoFarm ? 'Auto farming on: the tractor starts each job when the field is ready' : 'Auto farming off: you start each job'); draw(true); }
   });
   draw(true); setInterval(() => draw(false), 400);
-  window.__guide = { draw, el };
+  window.__guide = { draw, el, setField: (k) => { GF = k ? field2 : fieldSim; draw(true); } };
 })();
 setInterval(save, 30000); addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 $('save-now').onclick = () => toast(save() ? 'Farm saved' : 'Saving is not available here');
@@ -2091,7 +2187,8 @@ function frame(dt) {
   gB.setState(grid.flows.battIn + grid.flows.battOut > 0.05 ? 'flow' : grid.soc / grid.level.batteryKwh < 0.15 ? 'waiting' : 'running');
   gG.setState(gsim.status());
   trough.water.scale.y = 1; trough.water.visible = tank.valveOpen && tank.volumeL > 10;
-  paintT -= dt; if (paintT <= 0) { paintT = 0.4; paintField(); }
+  paintT -= dt; if (paintT <= 0) { paintT = 0.4; paintField(); paintField2(); }
+  if (sprinkling) field2Heads.forEach((h) => { h.rotation.y += dt * 2.5; });
   animateLine(dt); animateFarm(dt); animateChain(dt); animateTech(dt);
   screenT -= dt; if (screenT <= 0) { screenT = 0.5; drawScreens(); }
   clouds.forEach((c) => { c.position.x += c.userData.v * dt * (0.5 + env.wind * 0.15); if (c.position.x > 160) c.position.x = -160; });
@@ -2162,7 +2259,7 @@ function animateInteract(dt) {
     if (k >= 1) { P.root.scale.setScalar(P.s0); scene.remove(P.ring); P.ring.geometry.dispose(); P.ring.material.dispose(); POPS.splice(i, 1); }
   }
 }
-window.__fw = { getWallet: () => wallet, seedCost, MARKET, price, twm: tw, ray, MODELS, partModels, popIn, pickUpPart, pickUpBuilding, showHint, hoverInfo, pgrid, PW, startPart, placePart, partsSim, canPlacePart, core, CR, coreMods, rebuildCoreMods, rt, custom, DS, bay, wsRebuildBuilt, wsRefreshDraft, ws: () => ({ wsBuilt, wsDraft, wsLink }), digester, steward, logic, rov, stw, dgm, lc, diagnose, setSoil: (m) => document.querySelector(`[data-soil="${m}"]`).click(), tractorSim, chain, placed, startBuild, moveGhost, confirmBuild, BUILD, save, readSave, IMPL, trac, runAudit, net, MODELS, lineSim, fieldSim, buildFieldMeshes, tr, camera, controls, wind, solar, tank, pump, drone, grid, gsim, field, props, chassis, vehicle, select, openInspect, frame, render, setTab: (t) => $('tab-' + t).click(), doAction, setHour: (h) => { hour = h; updateEnv(); }, setWind: (w) => { windBase = w; }, setWeather: (w) => { weather = w; }, setSpeed: (s) => { speed = s; }, step: (secs, sp) => { const s0 = speed; speed = sp || 1; for (let i = 0; i < secs * 30; i++) frame(1 / 30); speed = s0; }, drive, setDriving, gfx };
+window.__fw = { snapshot, applySave, field2, buyField2: () => { field2Owned = true; paintField2(); }, getWallet: () => wallet, seedCost, MARKET, price, twm: tw, ray, MODELS, partModels, popIn, pickUpPart, pickUpBuilding, showHint, hoverInfo, pgrid, PW, startPart, placePart, partsSim, canPlacePart, core, CR, coreMods, rebuildCoreMods, rt, custom, DS, bay, wsRebuildBuilt, wsRefreshDraft, ws: () => ({ wsBuilt, wsDraft, wsLink }), digester, steward, logic, rov, stw, dgm, lc, diagnose, setSoil: (m) => document.querySelector(`[data-soil="${m}"]`).click(), tractorSim, chain, placed, startBuild, moveGhost, confirmBuild, BUILD, save, readSave, IMPL, trac, runAudit, net, MODELS, lineSim, fieldSim, buildFieldMeshes, tr, camera, controls, wind, solar, tank, pump, drone, grid, gsim, field, props, chassis, vehicle, select, openInspect, frame, render, setTab: (t) => $('tab-' + t).click(), doAction, setHour: (h) => { hour = h; updateEnv(); }, setWind: (w) => { windBase = w; }, setWeather: (w) => { weather = w; }, setSpeed: (s) => { speed = s; }, step: (secs, sp) => { const s0 = speed; speed = sp || 1; for (let i = 0; i < secs * 30; i++) frame(1 / 30); speed = s0; }, drive, setDriving, gfx };
 const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);

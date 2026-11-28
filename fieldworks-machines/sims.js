@@ -626,13 +626,16 @@ export class TractorSim extends Unit {
     const slot = L.slots[imp];
     if (this.implement && this.implement !== imp) { const s0 = L.slots[this.implement]; R.push({ x: s0.x + 4.6, z: s0.z, face: Math.PI / 2, label: `Returning the ${this.implement}` }, { x: s0.x + L.hitchBack, z: s0.z, reverse: true, label: `Parking the ${this.implement}` }, { detach: true }); }
     if (this.implement !== imp) { R.push({ x: slot.x + 4.6, z: slot.z, face: Math.PI / 2, label: `Going to the ${imp}` }, { x: slot.x + L.hitchBack, z: slot.z, reverse: true, label: `Backing up to the ${imp}` }, { attach: imp }); }
-    R.push({ x: L.gate.x + 1.2, z: L.gate.z, label: 'Entering the field' });
+    const gate = field.gate || L.gate, via = field.via || []; this.field = field;   // each field has its own gate and approach
+    via.forEach((w) => R.push({ x: w.x, z: w.z, label: 'Driving to the field' }));
+    R.push({ x: gate.x + 1.2, z: gate.z, label: 'Entering the field' });
     const lanes = Math.round((F.z1 - F.z0) / TRACTOR_DEF.width);
     for (let i = 0; i < lanes; i++) {
       const z = F.z0 + (i + 0.5) * (F.z1 - F.z0) / lanes, a = i % 2 ? F.x1 : F.x0, b = i % 2 ? F.x0 : F.x1;
       R.push({ x: a, z, label: `Lane ${i + 1} of ${lanes}`, tool: false }, { x: b, z, work: job, label: `${{ plow: 'Plowing', seed: 'Sowing', harvest: 'Harvesting' }[job]} lane ${i + 1} of ${lanes}` });
     }
-    R.push({ x: F.x0 + 0.6, z: L.gate.z, label: 'Leaving the field' }, { x: L.gate.x - 1.0, z: L.gate.z, label: 'Leaving the field' });
+    R.push({ x: F.x0 + 0.6, z: gate.z, label: 'Leaving the field' }, { x: gate.x - 1.0, z: gate.z, label: 'Leaving the field' });
+    via.slice().reverse().forEach((w) => R.push({ x: w.x, z: w.z, label: 'Driving back to the yard' }));
     const park = (name, label) => { const sl = L.slots[name]; R.push({ x: sl.x + 4.6, z: sl.z, face: Math.PI / 2, label: label || `Returning the ${name}` }, { x: sl.x + L.hitchBack, z: sl.z, reverse: true, label: `Parking the ${name}` }, { detach: true }); };
     if (job === 'harvest') {
       // harvester -> parked beside the trailer -> auger the crop across -> haul the trailer to the hopper and tip it
