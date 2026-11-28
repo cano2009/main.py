@@ -12,7 +12,7 @@ This cloud container is **headless Linux with no Unity editor and no headset**. 
 ### Stage 0 — Foundation & identity · 🚧
 - [x] Remove legacy logger code, add CLAUDE.md, .gitignore, roadmap, brief template
 - [ ] Decide game name/identity/art direction (replace "Canopy" placeholder)
-- [ ] Unity project scaffold: `Packages/manifest.json` (OpenXR, XRI, Input System, netcode), `ProjectSettings` essentials, folder layout, README with open/build steps
+- [x] **Unity project scaffold committed** — `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt`, `Assets/Canopy` (Canopy.Data shared models + Canopy.Core service locator/interfaces/bootstrap), `docs/UNITY_SETUP.md`. *Not yet opened/compiled/tested in Unity (headless env).* — **awaiting user to open & confirm packages resolve**
 - [ ] Author the 7 skills under `.claude/skills/`
 
 ### Stage 1 — VR locomotion core · 📋

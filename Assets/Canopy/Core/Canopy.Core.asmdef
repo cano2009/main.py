@@ -1,0 +1,16 @@
+{
+    "name": "Canopy.Core",
+    "rootNamespace": "Canopy.Core",
+    "references": [
+        "Canopy.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
