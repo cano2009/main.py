@@ -111,7 +111,8 @@ def leaf_cluster(img, x, y, base_ang, theme, n=4, size=1.0):
 def make_frame(panel, theme_name):
     random.seed(hash((panel,theme_name))&0xffff)
     light,dark,leaf,leafd,accent=THEMES[theme_name]
-    scr=Image.open(os.path.join(OUT,SCREENS[panel])).convert("RGBA")
+    themed=os.path.join(WOOD,f"screen_{panel}_{theme_name}.png")   # themed accent if available
+    scr=Image.open(themed if os.path.exists(themed) else os.path.join(OUT,SCREENS[panel])).convert("RGBA")
     sw,sh=scr.size
     W,H=sw+2*B, sh+2*B
     # wood base
