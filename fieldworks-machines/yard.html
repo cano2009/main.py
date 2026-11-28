@@ -86,6 +86,9 @@ dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13p
 .hotbar button.sell { background: #2f5a3b; border-color: #3f7d4c; }
 .hotbar kbd { font: 700 10px Inter, Arial, sans-serif; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; opacity: 0.7; }
 .hotbar small { opacity: 0.75; font-weight: 500; }
+.pop { position: absolute; z-index: 7; pointer-events: none; transform: translate(-50%, 0); font: 800 15px Inter, Arial, sans-serif; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 6px rgba(0,0,0,0.4); transition: transform 1.2s cubic-bezier(.2,.7,.3,1), opacity 1.2s ease-in; white-space: nowrap; }
+.pop.big { font-size: 22px; }
+.pop.go { transform: translate(-50%, -46px); opacity: 0; }
 @media (max-width: 640px) { .hotbar { bottom: 54px; } .hotbar button { min-height: 36px; padding: 3px 7px; font-size: 11px; } .hotbar kbd { display: none; } }
 .guide { position: absolute; left: 10px; top: 46px; z-index: 5; width: 236px; background: rgba(21,18,13,0.88); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 10px; font-size: 12px; color: var(--fg); }
 .guide.min .body { display: none; }
@@ -280,6 +283,7 @@ const POS = {
   tower1: new V(-10, 0, -25), tower2: new V(-10, 0, -58), trough: new V(15.5, 0, -11), truck: new V(-10.2, 0, 21.6)
 };
 const FIELD = { x0: 14, x1: 30, z0: 6, z1: 18 };
+const FARM_BLOCKERS = [];   // [x, z, radius] of trees and rocks: farmland is not tilled under them
 let soilMode = 'off';   // soil map overlay: off, n, wet, comp
 const GATE_E = { x: FIELD.x1 + 0.8, z: 12.6 };   // east field gate used by the steward's rover
 const LZ = 13, LX0 = 11.8;                    // processing line: belt runs along x at z = LZ, items move from x = LX0 toward -x
@@ -387,9 +391,9 @@ const nature = new THREE.Group(), grass = new THREE.Group();
   [[-30, 16], [-33, 10], [33, 22], [36, -8], [-36, -20], [27, -20], [-24, 24], [5, 26], [-14, 25]].forEach((p) => spots.push(p));
   spots.forEach(([x, z], i) => {
     const kind = i % 7 === 0 ? 'birch' : i % 9 === 0 ? 'autumn' : i % 11 === 0 ? 'apple' : 'oak';
-    const t = tree(kind, i * 13 + 5); t.position.set(x, terrainHeight(x, z, 1e5) - 0.05, z); t.rotation.y = r() * 6; t.scale.setScalar(1.3 + r() * 0.9); nature.add(t);
+    const t = tree(kind, i * 13 + 5); t.position.set(x, terrainHeight(x, z, 1e5) - 0.05, z); t.rotation.y = r() * 6; t.scale.setScalar(1.3 + r() * 0.9); nature.add(t); FARM_BLOCKERS.push([x, z, 1.2]);
   });
-  for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 60, x = Math.cos(a) * d * 1.2, z = Math.sin(a) * d; const k = rock(0.4 + r() * 1.0, i + 3); k.position.set(x, terrainHeight(x, z, 1e5), z); k.rotation.y = r() * 6; nature.add(k); }
+  for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 60, x = Math.cos(a) * d * 1.2, z = Math.sin(a) * d; const rs = 0.4 + r() * 1.0, k = rock(rs, i + 3); FARM_BLOCKERS.push([x, z, rs * 1.1]); k.position.set(x, terrainHeight(x, z, 1e5), z); k.rotation.y = r() * 6; nature.add(k); }
   for (let i = 0; i < 160; i++) { const x = (r() - 0.5) * 70, z = (r() - 0.5) * 56; if (x > -20 && x < 18 && z > -20 && z < 6) continue; if (x > 13 && x < 31 && z > 5 && z < 19) continue; const g = grassTuft(i + 9); g.position.set(x, 0, z); grass.add(g); }
   // fence around the crop field
   const fence = new THREE.Group(), x0 = FIELD.x0 - 0.8, x1 = FIELD.x1 + 0.8, z0 = FIELD.z0 - 0.8, z1 = FIELD.z1 + 0.8;
@@ -2174,7 +2178,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
 // sickle harvests ripe tiles into your basket, and Sell turns the basket into money at today's prices. ----------
 (function plotFarming() {
   const CELL = 1, GROW = 1 / 30;                             // crops here grow 30x faster than the big field: minutes, not hours
-  const P = { cells: new Map(), basket: {}, tool: null, crop: 'radish' };
+  const P = { cells: new Map(), basket: {}, tool: null, crop: 'radish', brush: 1 };
   const cellKey = (cx, cz) => cx + ',' + cz;
   const cellAt = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
   const yieldOf = (c) => Math.max(1, Math.round(8 / CROPS[c].plantsPerItem));
@@ -2190,37 +2194,47 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     const x0 = cx + 0.05, x1 = cx + 0.95, z0 = cz + 0.05, z1 = cz + 0.95; let ok = Math.hypot(cx, cz) < 150;
     if (ok && x1 > -19 && x0 < 15 && z1 > -20.5 && z0 < 5.5) ok = false;                                  // concrete yard pad
     if (ok) for (const [a, b, c, e] of NO_BUILD) if (x0 < c && x1 > a && z0 < e && z1 > b) { ok = false; break; }
+    if (ok) for (const [bx, bz, br] of FARM_BLOCKERS) if (Math.hypot(cx + 0.5 - bx, cz + 0.5 - bz) < br + 0.5) { ok = false; break; }
     if (ok) for (const bd of STATICS) { if (bd === groundBody || bd.userData === 'wall') continue; const lo = bd.aabb.lowerBound, hi = bd.aabb.upperBound; if (x0 < hi.x && x1 > lo.x && z0 < hi.z && z1 > lo.z) { ok = false; break; } }
     freeCache.set(k, ok); if (freeCache.size > 20000) freeCache.clear(); return ok;
   }
-  // ---- tiles: tilled soil (darker when watered) and the crops on it, four plants a tile
+  // ---- tiles: a raised block of tilled soil (lighter crumbly top, darker cut sides, dark and glossy when watered) with
+  // one plant centred on it, so a patch reads as clean rows of separate plants
   const soilTex = soilMats[0].map.clone(); soilTex.repeat.set(1, 1); soilTex.needsUpdate = true;
-  const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.97 }); soilMat.userData.lowpoly = true;
-  const soilGeo = new THREE.BoxGeometry(0.98, 0.1, 0.98).translate(0, 0.05, 0);
+  const topMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.95 }); topMat.userData.lowpoly = true;
+  const sideMat = new THREE.MeshStandardMaterial({ map: soilTex, color: 0x9a8a7a, roughness: 1 }); sideMat.userData.lowpoly = true;
+  const soilGeo = new THREE.BoxGeometry(1, 0.16, 1).translate(0, 0.08, 0);          // groups: +x, -x, top, bottom, +z, -z
+  const soilMats2 = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
   let soilMesh = null; const cropMeshes = new Map();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new V(), pv = new V(), col = new THREE.Color();
-  const OFF = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
+  const SIZE = { corn: 1.55, sunflower: 1.5, cotton: 1.9, wheat: 2.1, rice: 2.1, tomato: 1.9, pumpkin: 2.0, cabbage: 2.25, lettuce: 2.35 };
+  const DRYC = new THREE.Color(0.86, 0.8, 0.62);
   let dirty = true;
+  function grow(mesh, cap) { mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); return mesh; }
   function redraw() {
     dirty = false;
     const cells = [...P.cells.entries()];
-    if (!soilMesh || soilMesh.instanceMatrix.count < cells.length) { if (soilMesh) G.remove(soilMesh); const cap = Math.max(64, cells.length * 2); soilMesh = new THREE.InstancedMesh(soilGeo, soilMat, cap); soilMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); soilMesh.receiveShadow = true; soilMesh.frustumCulled = false; G.add(soilMesh); }
+    if (!soilMesh || soilMesh.instanceMatrix.count < cells.length) { if (soilMesh) G.remove(soilMesh); const cap = Math.max(64, cells.length * 2); soilMesh = grow(new THREE.InstancedMesh(soilGeo, soilMats2, cap), cap); soilMesh.receiveShadow = true; soilMesh.castShadow = false; soilMesh.frustumCulled = false; G.add(soilMesh); }
     const by = new Map();
     cells.forEach(([k, c], n) => {
-      const [cx, cz] = k.split(',').map(Number), x = cx + 0.5, z = cz + 0.5;
+      const [cx, cz] = k.split(',').map(Number), x = cx + 0.5, z = cz + 0.5, wet = c.wet > gameT, h = ((cx * 73856093) ^ (cz * 19349663)) >>> 0;
       m4.makeTranslation(x, 0, z); soilMesh.setMatrixAt(n, m4);
-      soilMesh.setColorAt(n, col.copy(SOIL_DRY).lerp(SOIL_WET, c.wet > gameT ? 0.85 : 0.15));
-      if (c.crop) { const key = c.crop + '|' + stageOf(c); if (!by.has(key)) by.set(key, []); by.get(key).push([x, z, cx * 7 + cz * 13]); }
+      soilMesh.setColorAt(n, col.copy(SOIL_DRY).lerp(SOIL_WET, wet ? 0.9 : 0.12).multiplyScalar(0.94 + (h % 13) / 100));
+      if (c.crop) { const key = c.crop + '|' + stageOf(c); if (!by.has(key)) by.set(key, []); by.get(key).push([x, z, h, wet, c.g >= 1]); }
     });
-    soilMesh.count = cells.length; soilMesh.instanceMatrix.needsUpdate = true; if (soilMesh.instanceColor) soilMesh.instanceColor.needsUpdate = true;
+    soilMesh.count = cells.length; soilMesh.instanceMatrix.needsUpdate = true; soilMesh.instanceColor.needsUpdate = true;
     cropMeshes.forEach((m) => { m.count = 0; });
     by.forEach((list, key) => {
-      const [crop, st] = key.split('|'), need = list.length * 4;
+      const [crop, st] = key.split('|'), need = list.length;
       let m = cropMeshes.get(key);
-      if (!m || m.instanceMatrix.count < need) { if (m) G.remove(m); m = new THREE.InstancedMesh(HD.stages(crop, touch ? 1 : 0)[+st], HD.material(), need * 2); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; G.add(m); cropMeshes.set(key, m); }
-      let n = 0;
-      list.forEach(([x, z, seed]) => OFF.forEach(([dx, dz], k) => { q.setFromAxisAngle(UP, (seed + k) * 1.7); sv.setScalar(1.25 + ((seed + k * 3) % 5) * 0.05); m4.compose(pv.set(x + dx, 0.12, z + dz), q, sv); m.setMatrixAt(n++, m4); }));
-      m.count = n; m.instanceMatrix.needsUpdate = true;
+      if (!m || m.instanceMatrix.count < need) { if (m) G.remove(m); const cap = need * 2 + 16; m = grow(new THREE.InstancedMesh(HD.stages(crop, touch ? 1 : 0)[+st], HD.material(), cap), cap); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; G.add(m); cropMeshes.set(key, m); }
+      const base = SIZE[crop] || 2.3;
+      list.forEach(([x, z, h, wet, ripe], n) => {
+        q.setFromAxisAngle(UP, (h % 628) / 100); sv.setScalar(base * (0.93 + (h % 11) / 80));
+        m4.compose(pv.set(x + ((h >> 4) % 7 - 3) * 0.012, 0.16, z + ((h >> 8) % 7 - 3) * 0.012), q, sv); m.setMatrixAt(n, m4);
+        m.setColorAt(n, ripe ? col.setRGB(1.12, 1.1, 1.04) : wet ? col.setRGB(1, 1, 1) : col.copy(DRYC));   // ripe crops glow a little; thirsty ones go pale
+      });
+      m.count = list.length; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
     });
   }
 
@@ -2241,6 +2255,10 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   // ---- tools
   const say = (t) => toast(t);
   function apply(x, z) {
+    if (P.brush === 3) { let any = false; for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) any = applyOne(x + a, z + b2) || any; return any; }
+    return applyOne(x, z);
+  }
+  function applyOne(x, z) {
     const T = P.tool; if (!T) return false;
     if (!farmable(x, z)) return false;
     const [cx, cz] = cellAt(x, z), k = cellKey(cx, cz), c = P.cells.get(k);
@@ -2254,16 +2272,28 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     if (T === 'water') { c.wet = gameT + 2 * 3600 * GROW * 30; dirty = true; return true; }   // stays wet for two game hours
     if (T === 'harvest') {
       if (!c.crop || c.g < 1) return true;
-      const n = yieldOf(c.crop); P.basket[c.crop] = (P.basket[c.crop] || 0) + n; c.crop = null; c.g = 0; dirty = true; hotbar(); return true;
+      const n = yieldOf(c.crop); P.basket[c.crop] = (P.basket[c.crop] || 0) + n; popAt(cx + 0.5, 0.8, cz + 0.5, `+${n} ${CROPS[c.crop].name.toLowerCase()}`, '#ffe08a'); c.crop = null; c.g = 0; dirty = true; hotbar(); return true;
     }
     return false;
   }
   function sell() {
     let total = 0, n = 0; Object.entries(P.basket).forEach(([c, k]) => { total += k * price(c); n += k; });
     if (!n) return say('Your basket is empty: harvest ripe tiles first');
-    wallet += total; P.basket = {}; say(`Sold ${n} crops for ${money(total)}`); hotbar(); save();
+    wallet += total; P.basket = {}; say(`Sold ${n} crops for ${money(total)}`); const sb = bar.querySelector('.sell').getBoundingClientRect(), hb = host.getBoundingClientRect(); pop(sb.left - hb.left + sb.width / 2, sb.top - hb.top, '+' + money(total), '#7dff9a', true); hotbar(); save();
   }
 
+  // ---- floating pops: '+3 radish' over a harvested tile, '+$120' over the Sell button
+  const pv2 = new V();
+  function pop(x, y, text, color, big) {
+    const d = document.createElement('div'); d.className = 'pop' + (big ? ' big' : ''); d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = color; host.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('go')); setTimeout(() => d.remove(), 1300);
+  }
+  let popBudget = 0;
+  function popAt(x, y, z, text, color) {
+    if (popBudget > 6) return; popBudget++; setTimeout(() => { popBudget--; }, 300);
+    pv2.set(x, y, z).project(camera); const r = renderer.domElement.getBoundingClientRect(), hb = host.getBoundingClientRect();
+    if (pv2.z > 1) return; pop(r.left - hb.left + (pv2.x + 1) / 2 * r.width, r.top - hb.top + (1 - pv2.y) / 2 * r.height, text, color);
+  }
   // ---- hotbar
   const bar = document.createElement('div'); bar.className = 'hotbar'; host.appendChild(bar);
   const TOOLS = [['hoe', 'Hoe', '1'], ['seed', 'Seeds', '2'], ['water', 'Water', '3'], ['harvest', 'Harvest', '4']];
@@ -2271,7 +2301,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     const bn = Object.values(P.basket).reduce((a, b) => a + b, 0), bv = Object.entries(P.basket).reduce((a, [c, k]) => a + k * price(c), 0);
     bar.innerHTML = TOOLS.map(([id, t, key]) => `<button type="button" data-tool="${id}" aria-pressed="${P.tool === id}"><kbd>${key}</kbd>${id === 'seed' ? `${CROPS[P.crop].name} <small>${money(seedOf(P.crop))}</small>` : t}</button>`).join('')
       + (P.tool === 'seed' ? '<button type="button" data-act="crop" title="Next crop">Next crop</button>' : '')
-      + `<button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="go">Open land</button>`;
+      + `<button type="button" data-act="brush" title="Brush size (B)">${P.brush === 3 ? '3×3' : '1×1'}</button><button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="go">Open land</button>`;
   }
   function setTool(t) {
     P.tool = P.tool === t ? null : t; cursor.visible = false; hotbar();
@@ -2282,11 +2312,12 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.act === 'crop') { const L = Object.keys(CROPS); P.crop = L[(L.indexOf(P.crop) + 1) % L.length]; hotbar(); say(`${CROPS[P.crop].name}: ${money(seedOf(P.crop))} a tile, sells for ${money(price(P.crop))} ${trendArrow(P.crop)} each, ${yieldOf(P.crop)} a tile`); }
     else if (b.dataset.act === 'sell') sell();
+    else if (b.dataset.act === 'brush') { P.brush = P.brush === 3 ? 1 : 3; hotbar(); }
     else if (b.dataset.act === 'go') { camAnim = null; controls.target.set(-38, 0, -2); camera.position.set(-31, 11, 9); controls.update(); }
   });
   addEventListener('keydown', (e) => {
     if (BUILD.kind || drive.on || e.repeat || /input|select|textarea/i.test((document.activeElement || {}).tagName || '')) return;
-    const t = TOOLS.find((x) => x[2] === e.key); if (t) setTool(t[0]); else if (e.key === 'Escape' && P.tool) setTool(P.tool);
+    const t = TOOLS.find((x) => x[2] === e.key); if (t) setTool(t[0]); else if (e.key === 'Escape' && P.tool) setTool(P.tool); else if (e.key.toLowerCase() === 'b') { P.brush = P.brush === 3 ? 1 : 3; hotbar(); }
   });
 
   // ---- pointer: with a tool in hand, a press on the land starts painting (the camera stops orbiting while it does)
@@ -2302,7 +2333,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   el.addEventListener('pointermove', (e) => {
     if (!P.tool) return; const p = groundAt(e); if (!p) { cursor.visible = false; return; }
     if (painting) paint(p);
-    { const [cx, cz] = cellAt(p.x, p.z); cursor.visible = true; cursor.position.set(cx + 0.5, 0.1, cz + 0.5); }
+    { const [cx, cz] = cellAt(p.x, p.z); cursor.visible = true; cursor.scale.set(P.brush, 1, P.brush); cursor.position.set(cx + 0.5, 0.12, cz + 0.5); }
     cursor.material.color.set(farmable(p.x, p.z) ? { hoe: 0xc9a46a, seed: 0x8fd04a, water: 0x58c8ff, harvest: 0xffb02e }[P.tool] : 0xff5a48);
   });
   addEventListener('pointerup', () => { if (painting || window.__plotsBusy) { painting = false; controls.enabled = true; setTimeout(() => { window.__plotsBusy = false; }, 0); save(); } });
