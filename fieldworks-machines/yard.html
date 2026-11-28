@@ -80,6 +80,13 @@ dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13p
 .toast.show { opacity: 1; }
 .phint { position: absolute; z-index: 6; pointer-events: none; background: rgba(14,17,21,0.92); border: 1px solid #39414b; border-radius: 8px; padding: 7px 10px 8px; font-size: 12px; line-height: 1.5; color: #e9edf1; box-shadow: 0 6px 18px rgba(0,0,0,0.35); opacity: 0; transition: opacity 0.12s; max-width: 260px; }
 .phint.show { opacity: 1; }
+.hotbar { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 5; display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 20px); }
+.hotbar button { min-height: 40px; padding: 4px 10px; border-radius: 9px; border: 1px solid #4a3f2e; background: rgba(21,18,13,0.9); color: var(--fg); font: 600 12px Inter, Arial, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+.hotbar button[aria-pressed="true"] { background: #e8b923; color: #15120d; border-color: #e8b923; }
+.hotbar button.sell { background: #2f5a3b; border-color: #3f7d4c; }
+.hotbar kbd { font: 700 10px Inter, Arial, sans-serif; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; opacity: 0.7; }
+.hotbar small { opacity: 0.75; font-weight: 500; }
+@media (max-width: 640px) { .hotbar { bottom: 54px; } .hotbar button { min-height: 36px; padding: 3px 7px; font-size: 11px; } .hotbar kbd { display: none; } }
 .guide { position: absolute; left: 10px; top: 46px; z-index: 5; width: 236px; background: rgba(21,18,13,0.88); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 10px; font-size: 12px; color: var(--fg); }
 .guide.min .body { display: none; }
 .guide .hd { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
@@ -326,7 +333,7 @@ const rain = new THREE.Points(rainG, new THREE.PointsMaterial({ color: lin('#c9d
 rain.frustumCulled = false; rain.visible = false; scene.add(rain);
 
 // ---------- terrain, nature, field ----------
-const ground = terrain({ size: 260, seg: 110, flatR: 34, paths: [(x) => 0.5 + x * 0.02] });
+const ground = terrain({ size: 900, seg: 90, flatR: 1e5, paths: [(x) => 0.5 + x * 0.02] });   // flat open land in every direction
 scene.add(ground);
 // yard floor: poured concrete in 3 m slabs with saw-cut joints, wear and stains, painted walkways and hazard borders
 // around the power equipment (the canvas covers the whole pad: x -19..15, z -20.5..5.5, 48 px per metre)
@@ -380,9 +387,9 @@ const nature = new THREE.Group(), grass = new THREE.Group();
   [[-30, 16], [-33, 10], [33, 22], [36, -8], [-36, -20], [27, -20], [-24, 24], [5, 26], [-14, 25]].forEach((p) => spots.push(p));
   spots.forEach(([x, z], i) => {
     const kind = i % 7 === 0 ? 'birch' : i % 9 === 0 ? 'autumn' : i % 11 === 0 ? 'apple' : 'oak';
-    const t = tree(kind, i * 13 + 5); t.position.set(x, terrainHeight(x, z, 34) - 0.05, z); t.rotation.y = r() * 6; t.scale.setScalar(1.3 + r() * 0.9); nature.add(t);
+    const t = tree(kind, i * 13 + 5); t.position.set(x, terrainHeight(x, z, 1e5) - 0.05, z); t.rotation.y = r() * 6; t.scale.setScalar(1.3 + r() * 0.9); nature.add(t);
   });
-  for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 60, x = Math.cos(a) * d * 1.2, z = Math.sin(a) * d; const k = rock(0.4 + r() * 1.0, i + 3); k.position.set(x, terrainHeight(x, z, 34), z); k.rotation.y = r() * 6; nature.add(k); }
+  for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 60, x = Math.cos(a) * d * 1.2, z = Math.sin(a) * d; const k = rock(0.4 + r() * 1.0, i + 3); k.position.set(x, terrainHeight(x, z, 1e5), z); k.rotation.y = r() * 6; nature.add(k); }
   for (let i = 0; i < 160; i++) { const x = (r() - 0.5) * 70, z = (r() - 0.5) * 56; if (x > -20 && x < 18 && z > -20 && z < 6) continue; if (x > 13 && x < 31 && z > 5 && z < 19) continue; const g = grassTuft(i + 9); g.position.set(x, 0, z); grass.add(g); }
   // fence around the crop field
   const fence = new THREE.Group(), x0 = FIELD.x0 - 0.8, x1 = FIELD.x1 + 0.8, z0 = FIELD.z0 - 0.8, z1 = FIELD.z1 + 0.8;
@@ -597,7 +604,7 @@ const CIRCUITS = ['pump', 'charger', 'line', 'lights'];
 const dp = Y.distributionPanel(CIRCUITS); dp.root.position.copy(POS.panel); scene.add(dp.root);
 const xf = Y.transformer(); xf.root.position.copy(POS.xfmr); xf.root.rotation.y = Math.PI; scene.add(xf.root);
 const t1 = Y.latticeTower(17); t1.root.position.copy(POS.tower1); scene.add(t1.root);
-const t2 = Y.latticeTower(17); t2.root.position.set(POS.tower2.x, terrainHeight(POS.tower2.x, POS.tower2.z, 34) - 0.1, POS.tower2.z); scene.add(t2.root);
+const t2 = Y.latticeTower(17); t2.root.position.set(POS.tower2.x, terrainHeight(POS.tower2.x, POS.tower2.z, 1e5) - 0.1, POS.tower2.z); scene.add(t2.root);
 const trough = Y.waterTrough(); trough.root.position.copy(POS.trough); scene.add(trough.root);
 const GM = P.materials();
 const gen = buildGenerator(GM);
@@ -912,7 +919,7 @@ const TRACTOR_CB = {
   unload: (n) => { const Fd = tractorSim.field || fieldSim, room = Math.max(0, 200 - lineSim.bin.length), k = Math.min(n, room); if (k) lineSim.addToBin(Fd.crop, k, price(Fd.crop), Fd.takeGrades(k)); return k; }
 };
 function simStep(dt) {
-  gameT += dt; if (clockRuns) hour = (hour + dt / 3600) % 24; marketTick(dt);
+  gameT += dt; if (clockRuns) hour = (hour + dt / 3600) % 24; marketTick(dt); if (window.__plotsTick) window.__plotsTick(dt);
   updateEnv();
   wind.tick(dt, env); solar.tick(dt, env);
   logic.powered = grid.powered.line; logic.tick(dt);
@@ -1504,6 +1511,7 @@ const ray = new THREE.Raycaster();
 const ndc = (e) => { const rc = renderer.domElement.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1); };
 renderer.domElement.addEventListener('pointerdown', (e) => { down.x = e.clientX; down.y = e.clientY; camAnim = null; });
 renderer.domElement.addEventListener('pointerup', (e) => {
+  if (window.__plotsBusy) return;   // a plot tool used this press
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
   if (BUILD.kind) { const p = groundAt(e); if (p) { const same = BUILD.kind === 'part' ? Math.round(p.x / PW.CELL) === BUILD.i && Math.round(p.z / PW.CELL) === BUILD.j : Math.abs(Math.round(p.x * 2) / 2 - BUILD.x) < 0.01 && Math.abs(Math.round(p.z * 2) / 2 - BUILD.z) < 0.01; moveGhost(p.x, p.z); if (!touch || same) confirmBuild(); } return; }
   camera.updateMatrixWorld(); ray.setFromCamera(ndc(e), camera);
@@ -2020,6 +2028,7 @@ function snapshot() {
   const lv = {}, cond = {}; Object.entries(SIMLIST()).forEach(([k, sm]) => { lv[k] = sm.levelIndex; cond[k] = +sm.condition.toFixed(2); });
   return { v: 1, t: Date.now(), wallet: Math.round(wallet * 100) / 100, hour, lv, cond, genL: gsim.levelIndex, genFuel: gsim.fuel, tankL: tank.volumeL, soc: grid.soc, gridEarned: grid.earned,
     market: { m: MARKET.m, t: MARKET.t, acc: MARKET.acc, seed: MARKET.seed },
+    plots: window.__plotsSave ? window.__plotsSave() : null,
     field2: field2Owned ? { crop: field2.crop, next: field2.next, auto: field2.autoFarm, p: field2.plants.map((p) => [Math.round(p.g * 1000) / 1000, p.state[0], Math.round(p.wet * 100) / 100]) } : null,
     field: { crop: fieldSim.crop, next: fieldSim.next, auto: fieldSim.autoFarm, harvested: fieldSim.harvested, p: fieldSim.plants.map((p) => [Math.round(p.g * 1000) / 1000, p.state[0], Math.round(p.wet * 100) / 100, Math.round(p.n * 1000) / 1000, Math.round(p.comp * 1000) / 1000, Math.round(p.org * 1000) / 1000]), lastCrop: fieldSim.lastCrop, mono: fieldSim.mono },
     line: { earned: lineSim.earned, sold: lineSim.sold, bin: lineSim.bin.length }, chainS: { earned: chain.earned, sold: chain.sold, made: chain.made }, tractorFuel: tractorSim.fuel,
@@ -2135,7 +2144,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     }
     acts.push(['auto', `Auto farming: ${F.autoFarm ? 'on' : 'off'}`, false]);
     if (field2Owned) acts.unshift(['f1', 'Field 1', GF === fieldSim], ['f2', 'Field 2', GF === field2]);
-    else acts.push(['buy2', `Buy field 2 (${money(FIELD2.price)})`, false]);
+
     const mk = market ? Object.keys(CROPS).sort((a, b) => price(b) - price(a)).slice(0, 4).map((c) => `${CROPS[c].name} $${price(c).toFixed(2)} ${trendArrow(c)}`).join(' · ') : '';
     const key = [step, msg, sub, mk, bar === null ? '' : Math.round(bar * 50), acts.map((a) => a[1]).join()].join('|');
     if (!force && key === last) return; last = key;
@@ -2158,6 +2167,156 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   });
   draw(true); setInterval(() => draw(false), 400);
   window.__guide = { draw, el, setField: (k) => { GF = k ? field2 : fieldSim; draw(true); } };
+})();
+// ---------- hand farming: make your own farmland anywhere on open ground. With a tool in hand, click or drag over the
+// grass: the hoe tills 1 m tiles wherever there is room (not on buildings, machines, the yard pad or the big field),
+// seeds plant the chosen crop on tilled soil whenever you like, the can waters (watered crops grow twice as fast), the
+// sickle harvests ripe tiles into your basket, and Sell turns the basket into money at today's prices. ----------
+(function plotFarming() {
+  const CELL = 1, GROW = 1 / 30;                             // crops here grow 30x faster than the big field: minutes, not hours
+  const P = { cells: new Map(), basket: {}, tool: null, crop: 'radish' };
+  const cellKey = (cx, cz) => cx + ',' + cz;
+  const cellAt = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
+  const yieldOf = (c) => Math.max(1, Math.round(8 / CROPS[c].plantsPerItem));
+  const seedOf = (c) => Math.max(0.05, Math.round(yieldOf(c) * CROPS[c].value * 0.3 * 100) / 100);
+  const stageOf = (cell) => { const g = cell.g; return g >= 1 ? 5 : g >= 0.72 ? 4 : g >= 0.45 ? 3 : g >= 0.22 ? 2 : g >= 0.06 ? 1 : 0; };
+  const G = new THREE.Group(); G.name = 'Farmland'; scene.add(G);
+  // can this tile be farmed? open ground only: inside the farm's land, off the yard pad, the field and anything built
+  const freeCache = new Map();
+  function farmable(x, z) {
+    const [cx, cz] = cellAt(x, z), k = cellKey(cx, cz);
+    if (P.cells.has(k)) return true;
+    if (freeCache.has(k)) return freeCache.get(k);
+    const x0 = cx + 0.05, x1 = cx + 0.95, z0 = cz + 0.05, z1 = cz + 0.95; let ok = Math.hypot(cx, cz) < 150;
+    if (ok && x1 > -19 && x0 < 15 && z1 > -20.5 && z0 < 5.5) ok = false;                                  // concrete yard pad
+    if (ok) for (const [a, b, c, e] of NO_BUILD) if (x0 < c && x1 > a && z0 < e && z1 > b) { ok = false; break; }
+    if (ok) for (const bd of STATICS) { if (bd === groundBody || bd.userData === 'wall') continue; const lo = bd.aabb.lowerBound, hi = bd.aabb.upperBound; if (x0 < hi.x && x1 > lo.x && z0 < hi.z && z1 > lo.z) { ok = false; break; } }
+    freeCache.set(k, ok); if (freeCache.size > 20000) freeCache.clear(); return ok;
+  }
+  // ---- tiles: tilled soil (darker when watered) and the crops on it, four plants a tile
+  const soilTex = soilMats[0].map.clone(); soilTex.repeat.set(1, 1); soilTex.needsUpdate = true;
+  const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.97 }); soilMat.userData.lowpoly = true;
+  const soilGeo = new THREE.BoxGeometry(0.98, 0.1, 0.98).translate(0, 0.05, 0);
+  let soilMesh = null; const cropMeshes = new Map();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new V(), pv = new V(), col = new THREE.Color();
+  const OFF = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
+  let dirty = true;
+  function redraw() {
+    dirty = false;
+    const cells = [...P.cells.entries()];
+    if (!soilMesh || soilMesh.instanceMatrix.count < cells.length) { if (soilMesh) G.remove(soilMesh); const cap = Math.max(64, cells.length * 2); soilMesh = new THREE.InstancedMesh(soilGeo, soilMat, cap); soilMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); soilMesh.receiveShadow = true; soilMesh.frustumCulled = false; G.add(soilMesh); }
+    const by = new Map();
+    cells.forEach(([k, c], n) => {
+      const [cx, cz] = k.split(',').map(Number), x = cx + 0.5, z = cz + 0.5;
+      m4.makeTranslation(x, 0, z); soilMesh.setMatrixAt(n, m4);
+      soilMesh.setColorAt(n, col.copy(SOIL_DRY).lerp(SOIL_WET, c.wet > gameT ? 0.85 : 0.15));
+      if (c.crop) { const key = c.crop + '|' + stageOf(c); if (!by.has(key)) by.set(key, []); by.get(key).push([x, z, cx * 7 + cz * 13]); }
+    });
+    soilMesh.count = cells.length; soilMesh.instanceMatrix.needsUpdate = true; if (soilMesh.instanceColor) soilMesh.instanceColor.needsUpdate = true;
+    cropMeshes.forEach((m) => { m.count = 0; });
+    by.forEach((list, key) => {
+      const [crop, st] = key.split('|'), need = list.length * 4;
+      let m = cropMeshes.get(key);
+      if (!m || m.instanceMatrix.count < need) { if (m) G.remove(m); m = new THREE.InstancedMesh(HD.stages(crop, touch ? 1 : 0)[+st], HD.material(), need * 2); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; G.add(m); cropMeshes.set(key, m); }
+      let n = 0;
+      list.forEach(([x, z, seed]) => OFF.forEach(([dx, dz], k) => { q.setFromAxisAngle(UP, (seed + k) * 1.7); sv.setScalar(1.25 + ((seed + k * 3) % 5) * 0.05); m4.compose(pv.set(x + dx, 0.12, z + dz), q, sv); m.setMatrixAt(n++, m4); }));
+      m.count = n; m.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  // ---- growing: watered tiles grow at full speed, dry ones at half; rain waters everything
+  let stageCheck = 0;
+  window.__plotsTick = (dt) => {
+    if (weather === 'rain') P.cells.forEach((c) => { c.wet = Math.max(c.wet, gameT + 1800); });
+    let changed = false;
+    P.cells.forEach((c) => {
+      if (!c.crop || c.g >= 1) return;
+      const s0 = stageOf(c), rate = 1 / (CROPS[c.crop].growHours * 3600 * GROW) * (c.wet > gameT ? 1 : 0.5);
+      c.g = Math.min(1, c.g + dt * rate); if (stageOf(c) !== s0) changed = true;
+    });
+    stageCheck -= dt; if (stageCheck <= 0) { stageCheck = 20; changed = true; }   // also refresh wet/dry soil now and then
+    if (changed) dirty = true;
+  };
+
+  // ---- tools
+  const say = (t) => toast(t);
+  function apply(x, z) {
+    const T = P.tool; if (!T) return false;
+    if (!farmable(x, z)) return false;
+    const [cx, cz] = cellAt(x, z), k = cellKey(cx, cz), c = P.cells.get(k);
+    if (T === 'hoe') { if (!c) { P.cells.set(k, { crop: null, g: 0, wet: 0 }); dirty = true; } return true; }
+    if (!c) return true;
+    if (T === 'seed') {
+      if (c.crop) return true;
+      const cost = seedOf(P.crop); if (cost > wallet) { say(`Seed costs ${money(cost)} a tile`); return true; }
+      wallet -= cost; c.crop = P.crop; c.g = 0; dirty = true; return true;
+    }
+    if (T === 'water') { c.wet = gameT + 2 * 3600 * GROW * 30; dirty = true; return true; }   // stays wet for two game hours
+    if (T === 'harvest') {
+      if (!c.crop || c.g < 1) return true;
+      const n = yieldOf(c.crop); P.basket[c.crop] = (P.basket[c.crop] || 0) + n; c.crop = null; c.g = 0; dirty = true; hotbar(); return true;
+    }
+    return false;
+  }
+  function sell() {
+    let total = 0, n = 0; Object.entries(P.basket).forEach(([c, k]) => { total += k * price(c); n += k; });
+    if (!n) return say('Your basket is empty: harvest ripe tiles first');
+    wallet += total; P.basket = {}; say(`Sold ${n} crops for ${money(total)}`); hotbar(); save();
+  }
+
+  // ---- hotbar
+  const bar = document.createElement('div'); bar.className = 'hotbar'; host.appendChild(bar);
+  const TOOLS = [['hoe', 'Hoe', '1'], ['seed', 'Seeds', '2'], ['water', 'Water', '3'], ['harvest', 'Harvest', '4']];
+  function hotbar() {
+    const bn = Object.values(P.basket).reduce((a, b) => a + b, 0), bv = Object.entries(P.basket).reduce((a, [c, k]) => a + k * price(c), 0);
+    bar.innerHTML = TOOLS.map(([id, t, key]) => `<button type="button" data-tool="${id}" aria-pressed="${P.tool === id}"><kbd>${key}</kbd>${id === 'seed' ? `${CROPS[P.crop].name} <small>${money(seedOf(P.crop))}</small>` : t}</button>`).join('')
+      + (P.tool === 'seed' ? '<button type="button" data-act="crop" title="Next crop">Next crop</button>' : '')
+      + `<button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="go">Open land</button>`;
+  }
+  function setTool(t) {
+    P.tool = P.tool === t ? null : t; cursor.visible = false; hotbar();
+    if (P.tool) say({ hoe: 'Hoe: click or drag over any open grass to make farmland', seed: `Seeds: click or drag over tilled soil to plant ${CROPS[P.crop].name.toLowerCase()} (${money(seedOf(P.crop))} a tile)`, water: 'Watering can: watered crops grow twice as fast', harvest: 'Sickle: click ripe crops to put them in your basket' }[P.tool]);
+  }
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tool) setTool(b.dataset.tool);
+    else if (b.dataset.act === 'crop') { const L = Object.keys(CROPS); P.crop = L[(L.indexOf(P.crop) + 1) % L.length]; hotbar(); say(`${CROPS[P.crop].name}: ${money(seedOf(P.crop))} a tile, sells for ${money(price(P.crop))} ${trendArrow(P.crop)} each, ${yieldOf(P.crop)} a tile`); }
+    else if (b.dataset.act === 'sell') sell();
+    else if (b.dataset.act === 'go') { camAnim = null; controls.target.set(-38, 0, -2); camera.position.set(-31, 11, 9); controls.update(); }
+  });
+  addEventListener('keydown', (e) => {
+    if (BUILD.kind || drive.on || e.repeat || /input|select|textarea/i.test((document.activeElement || {}).tagName || '')) return;
+    const t = TOOLS.find((x) => x[2] === e.key); if (t) setTool(t[0]); else if (e.key === 'Escape' && P.tool) setTool(P.tool);
+  });
+
+  // ---- pointer: with a tool in hand, a press on the land starts painting (the camera stops orbiting while it does)
+  const cursorGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.2, 1)), cursor = new THREE.LineSegments(cursorGeo, new THREE.LineBasicMaterial({ color: 0xffffff })); cursor.visible = false; G.add(cursor);
+  let painting = false, last = '';
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', (e) => {
+    if (!P.tool || BUILD.kind) return; const p = groundAt(e); if (!p) return;
+    if (!farmable(p.x, p.z)) return;
+    painting = true; window.__plotsBusy = true; controls.enabled = false; last = ''; paint(p);
+  }, { capture: true });
+  function paint(p) { const k = cellAt(p.x, p.z).join(); if (k === last) return; last = k; apply(p.x, p.z); }
+  el.addEventListener('pointermove', (e) => {
+    if (!P.tool) return; const p = groundAt(e); if (!p) { cursor.visible = false; return; }
+    if (painting) paint(p);
+    { const [cx, cz] = cellAt(p.x, p.z); cursor.visible = true; cursor.position.set(cx + 0.5, 0.1, cz + 0.5); }
+    cursor.material.color.set(farmable(p.x, p.z) ? { hoe: 0xc9a46a, seed: 0x8fd04a, water: 0x58c8ff, harvest: 0xffb02e }[P.tool] : 0xff5a48);
+  });
+  addEventListener('pointerup', () => { if (painting || window.__plotsBusy) { painting = false; controls.enabled = true; setTimeout(() => { window.__plotsBusy = false; }, 0); save(); } });
+
+  // ---- save and load
+  window.__plotsSave = () => ({ cells: [...P.cells.entries()].map(([k, c]) => [k, c.crop, Math.round(c.g * 1000) / 1000, Math.max(0, Math.round(c.wet - gameT))]), basket: P.basket, crop: P.crop });
+  if (saved && saved.plots) {
+    const s = saved.plots;
+    (s.cells || []).forEach(([k, crop, g, wl]) => P.cells.set(k, { crop: CROPS[crop] ? crop : null, g: +g || 0, wet: gameT + (+wl || 0) }));
+    P.basket = s.basket || {}; if (CROPS[s.crop]) P.crop = s.crop;
+  }
+  hotbar();
+  setInterval(() => { if (dirty) redraw(); }, 250);
+  window.__plots = { P, apply, sell, setTool, farmable, redraw: () => redraw() };
 })();
 setInterval(save, 30000); addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 $('save-now').onclick = () => toast(save() ? 'Farm saved' : 'Saving is not available here');
