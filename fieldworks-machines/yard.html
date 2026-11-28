@@ -88,6 +88,27 @@ dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13p
 .hotbar small { opacity: 0.75; font-weight: 500; }
 .pop { position: absolute; z-index: 7; pointer-events: none; transform: translate(-50%, 0); font: 800 15px Inter, Arial, sans-serif; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 6px rgba(0,0,0,0.4); transition: transform 1.2s cubic-bezier(.2,.7,.3,1), opacity 1.2s ease-in; white-space: nowrap; }
 .pop.big { font-size: 22px; }
+.shop { position: absolute; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; background: rgba(22,20,16,0.95); border: 1px solid #6b5536; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,0.5); color: #f1ece0; font-size: 13px; overflow: hidden; }
+.shop .shead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: linear-gradient(90deg, #3f8a4f 0 12.5%, #ece6d6 12.5% 25%, #3f8a4f 25% 37.5%, #ece6d6 37.5% 50%, #3f8a4f 50% 62.5%, #ece6d6 62.5% 75%, #3f8a4f 75% 87.5%, #ece6d6 87.5%); }
+.shop .shead b { background: rgba(22,20,16,0.88); padding: 4px 10px; border-radius: 6px; font-size: 15px; }
+.shop .shead .wal { background: rgba(22,20,16,0.88); padding: 4px 10px; border-radius: 6px; color: #9be08a; font-weight: 700; margin-left: auto; }
+.shop .shead button { background: rgba(22,20,16,0.88); color: #f1ece0; border: 0; border-radius: 6px; width: 28px; height: 28px; font-size: 18px; cursor: pointer; }
+.shop .slist { overflow-y: auto; }
+.shop .srow { display: grid; grid-template-columns: 1.4fr 0.6fr 0.8fr 1fr 0.9fr 1fr; gap: 6px; align-items: center; padding: 6px 12px; border-top: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
+.shop .srow.sh { color: #b9ad94; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; cursor: default; border-top: 0; }
+.shop .srow.cur { background: rgba(255,224,138,0.1); box-shadow: inset 3px 0 0 #ffe08a; }
+.shop .cn { font-weight: 700; display: flex; flex-direction: column; } .shop .cn small { font-weight: 400; color: #b9ad94; font-size: 11px; }
+.shop .up { color: #9be08a; } .shop .dn { color: #f29a8a; }
+.shop .bb { display: flex; gap: 4px; }
+.shop .bb button, .shop .sellall { background: #3f8a4f; color: #fff; border: 0; border-radius: 6px; padding: 5px 9px; font-weight: 700; cursor: pointer; }
+.shop .bb button[data-s="b5"] { background: #2f6a3c; }
+.shop button:disabled { opacity: 0.4; cursor: default; }
+.shop .sfoot { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.25); }
+.shop .sfoot span { color: #d8cdb4; } .shop .sellall { margin-left: auto; background: #c98a2a; padding: 8px 14px; font-size: 14px; }
+.shopnear { position: absolute; z-index: 6; left: 50%; bottom: 150px; transform: translateX(-50%); background: rgba(22,20,16,0.92); color: #ffe08a; border: 1px solid #6b5536; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.hotbar[hidden] { display: none; }
+.shopnear kbd { margin-right: 6px; }
+@media (max-width: 560px) { .shop .srow { grid-template-columns: 1.3fr 0.5fr 0.8fr 1.1fr 0.9fr; } .shop .srow > span:last-child { display: none; } }
 .joy { position: absolute; left: 18px; bottom: 96px; width: 110px; height: 110px; border-radius: 50%; background: rgba(21,18,13,0.45); border: 2px solid rgba(255,255,255,0.3); z-index: 6; touch-action: none; }
 .joy .knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(240,236,226,0.85); }
 .joyuse { position: absolute; right: 18px; bottom: 110px; width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); background: #e8b923; color: #15120d; font: 800 16px Inter, Arial, sans-serif; z-index: 6; touch-action: none; }
@@ -2181,7 +2202,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
 // sickle harvests ripe tiles into your basket, and Sell turns the basket into money at today's prices. ----------
 (function plotFarming() {
   const CELL = 1, GROW = 1 / 30;                             // crops here grow 30x faster than the big field: minutes, not hours
-  const P = { cells: new Map(), basket: {}, tool: null, crop: 'radish', brush: 1 };
+  const P = { cells: new Map(), basket: {}, seeds: { radish: 20, carrot: 10 }, tool: null, crop: 'radish', brush: 1 };
   const cellKey = (cx, cz) => cx + ',' + cz;
   const cellAt = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
   const yieldOf = (c) => Math.max(1, Math.round(8 / CROPS[c].plantsPerItem));
@@ -2269,8 +2290,8 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     if (!c) return true;
     if (T === 'seed') {
       if (c.crop) return true;
-      const cost = seedOf(P.crop); if (cost > wallet) { say(`Seed costs ${money(cost)} a tile`); return true; }
-      wallet -= cost; c.crop = P.crop; c.g = 0; dirty = true; return true;
+      if (!(P.seeds[P.crop] > 0)) { if (!outT) { outT = setTimeout(() => { outT = 0; }, 1500); say(`Out of ${CROPS[P.crop].name.toLowerCase()} seeds: buy a packet at the market stall`); } return true; }
+      P.seeds[P.crop]--; c.crop = P.crop; c.g = 0; dirty = true; hotbar(); return true;
     }
     if (T === 'water') { c.wet = gameT + 2 * 3600 * GROW * 30; dirty = true; return true; }   // stays wet for two game hours
     if (T === 'harvest') {
@@ -2279,10 +2300,11 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     }
     return false;
   }
+  let outT = 0;
   function sell() {
     let total = 0, n = 0; Object.entries(P.basket).forEach(([c, k]) => { total += k * price(c); n += k; });
     if (!n) return say('Your basket is empty: harvest ripe tiles first');
-    wallet += total; P.basket = {}; say(`Sold ${n} crops for ${money(total)}`); const sb = bar.querySelector('.sell').getBoundingClientRect(), hb = host.getBoundingClientRect(); pop(sb.left - hb.left + sb.width / 2, sb.top - hb.top, '+' + money(total), '#7dff9a', true); hotbar(); save();
+    wallet += total; P.basket = {}; say(`Sold ${n} crops for ${money(total)}`); const sb = (shopEl.hidden ? bar.querySelector('.sell') : shopEl.querySelector('.sellall')).getBoundingClientRect(), hb = host.getBoundingClientRect(); pop(sb.left - hb.left + sb.width / 2, sb.top - hb.top, '+' + money(total), '#7dff9a', true); hotbar(); save(); drawShop();
   }
 
   // ---- floating pops: '+3 radish' over a harvested tile, '+$120' over the Sell button
@@ -2302,19 +2324,20 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   const TOOLS = [['hoe', 'Hoe', '1'], ['seed', 'Seeds', '2'], ['water', 'Water', '3'], ['harvest', 'Harvest', '4']];
   function hotbar() {
     const bn = Object.values(P.basket).reduce((a, b) => a + b, 0), bv = Object.entries(P.basket).reduce((a, [c, k]) => a + k * price(c), 0);
-    bar.innerHTML = TOOLS.map(([id, t, key]) => `<button type="button" data-tool="${id}" aria-pressed="${P.tool === id}"><kbd>${key}</kbd>${id === 'seed' ? `${CROPS[P.crop].name} <small>${money(seedOf(P.crop))}</small>` : t}</button>`).join('')
+    bar.innerHTML = TOOLS.map(([id, t, key]) => `<button type="button" data-tool="${id}" aria-pressed="${P.tool === id}"><kbd>${key}</kbd>${id === 'seed' ? `${CROPS[P.crop].name} <small>×${P.seeds[P.crop] || 0}</small>` : t}</button>`).join('')
       + (P.tool === 'seed' ? '<button type="button" data-act="crop" title="Next crop">Next crop</button>' : '')
-      + `<button type="button" data-act="brush" title="Brush size (B)">${P.brush === 3 ? '3×3' : '1×1'}</button><button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="walk" aria-pressed="${!!(window.__farmer && window.__farmer.F.on)}"><kbd>F</kbd>Walk</button><button type="button" data-act="go">Open land</button>`;
+      + `<button type="button" data-act="brush" title="Brush size (B)">${P.brush === 3 ? '3×3' : '1×1'}</button><button type="button" data-act="shop" class="sell"><kbd>E</kbd>Shop${bn ? ` <small>${bn} · ${money(bv)}</small>` : ''}</button><button type="button" data-act="walk" aria-pressed="${!!(window.__farmer && window.__farmer.F.on)}"><kbd>F</kbd>Walk</button><button type="button" data-act="go">Open land</button>`;
   }
   function setTool(t) {
     P.tool = P.tool === t ? null : t; cursor.visible = false; hotbar();
-    if (P.tool) say({ hoe: 'Hoe: click or drag over any open grass to make farmland', seed: `Seeds: click or drag over tilled soil to plant ${CROPS[P.crop].name.toLowerCase()} (${money(seedOf(P.crop))} a tile)`, water: 'Watering can: watered crops grow twice as fast', harvest: 'Sickle: click ripe crops to put them in your basket' }[P.tool]);
+    if (P.tool) say({ hoe: 'Hoe: click or drag over any open grass to make farmland', seed: `Seeds: click or drag over tilled soil to plant ${CROPS[P.crop].name.toLowerCase()} (${P.seeds[P.crop] || 0} seeds, one a tile)`, water: 'Watering can: watered crops grow twice as fast', harvest: 'Sickle: click ripe crops to put them in your basket' }[P.tool]);
   }
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tool) setTool(b.dataset.tool);
-    else if (b.dataset.act === 'crop') { const L = Object.keys(CROPS); P.crop = L[(L.indexOf(P.crop) + 1) % L.length]; hotbar(); say(`${CROPS[P.crop].name}: ${money(seedOf(P.crop))} a tile, sells for ${money(price(P.crop))} ${trendArrow(P.crop)} each, ${yieldOf(P.crop)} a tile`); }
+    else if (b.dataset.act === 'crop') { const L = Object.keys(CROPS); P.crop = L[(L.indexOf(P.crop) + 1) % L.length]; hotbar(); say(`${CROPS[P.crop].name}: ${P.seeds[P.crop] || 0} seeds, sells for ${money(price(P.crop))} ${trendArrow(P.crop)} each, ${yieldOf(P.crop)} a tile`); }
     else if (b.dataset.act === 'sell') sell();
+    else if (b.dataset.act === 'shop') openShop();
     else if (b.dataset.act === 'walk') { if (window.__farmer) window.__farmer.setWalking(!window.__farmer.F.on); }
     else if (b.dataset.act === 'brush') { P.brush = P.brush === 3 ? 1 : 3; hotbar(); }
     else if (b.dataset.act === 'go') { camAnim = null; controls.target.set(-38, 0, -2); camera.position.set(-31, 11, 9); controls.update(); }
@@ -2322,6 +2345,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   addEventListener('keydown', (e) => {
     if (BUILD.kind || drive.on || e.repeat || /input|select|textarea/i.test((document.activeElement || {}).tagName || '')) return;
     const t = TOOLS.find((x) => x[2] === e.key); if (t) setTool(t[0]); else if (e.key === 'Escape' && P.tool) setTool(P.tool); else if (e.key.toLowerCase() === 'b') { P.brush = P.brush === 3 ? 1 : 3; hotbar(); }
+    else if (e.key.toLowerCase() === 'e' && !BUILD.kind && !HOVER) { if (!shopEl.hidden) closeShop(); else openShop(); }
   });
 
   // ---- pointer: with a tool in hand, a press on the land starts painting (the camera stops orbiting while it does)
@@ -2343,15 +2367,96 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   addEventListener('pointerup', () => { if (painting || window.__plotsBusy) { painting = false; controls.enabled = true; setTimeout(() => { window.__plotsBusy = false; }, 0); save(); } });
 
   // ---- save and load
-  window.__plotsSave = () => ({ cells: [...P.cells.entries()].map(([k, c]) => [k, c.crop, Math.round(c.g * 1000) / 1000, Math.max(0, Math.round(c.wet - gameT))]), basket: P.basket, crop: P.crop });
+  window.__plotsSave = () => ({ cells: [...P.cells.entries()].map(([k, c]) => [k, c.crop, Math.round(c.g * 1000) / 1000, Math.max(0, Math.round(c.wet - gameT))]), basket: P.basket, seeds: P.seeds, crop: P.crop });
   if (saved && saved.plots) {
     const s = saved.plots;
     (s.cells || []).forEach(([k, crop, g, wl]) => P.cells.set(k, { crop: CROPS[crop] ? crop : null, g: +g || 0, wet: gameT + (+wl || 0) }));
-    P.basket = s.basket || {}; if (CROPS[s.crop]) P.crop = s.crop;
+    P.basket = s.basket || {}; if (s.seeds) P.seeds = s.seeds; if (CROPS[s.crop]) P.crop = s.crop;
   }
+  // ---- the market stall: a timber stall at the edge of the open land where you buy seed packets and sell your basket.
+  // Walking, you shop when you stand at its counter (E or the Shop button); from the overhead view Shop works anywhere.
+  const STALL = { x: -27, z: -6, ry: -Math.PI / 2, reach: 3.4 };   // the counter faces -x, toward the open land
+  const cents = (v) => '$' + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString());
+  const PACK = 10, packPrice = (c) => Math.max(1, Math.round(seedOf(c) * PACK * 100) / 100);
+  const stall = new THREE.Group(); stall.name = 'MarketStall'; stall.position.set(STALL.x, 0, STALL.z); stall.rotation.y = STALL.ry; scene.add(stall);
+  addStatic(new CANNON.Box(new CANNON.Vec3(1.75, 1.3, 1.2)), STALL.x, 1.3, STALL.z, STALL.ry);
+  FARM_BLOCKERS.push([STALL.x, STALL.z, 2.3]);
+  // the chalkboard shows today's prices, redrawn as the market moves
+  const board = document.createElement('canvas'); board.width = 256; board.height = 192; const btex = new THREE.CanvasTexture(board); btex.encoding = THREE.sRGBEncoding; btex.anisotropy = 4;
+  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshStandardMaterial({ map: btex, roughness: 0.95 })); boardMesh.position.set(-1.95, 1.25, 1.386); stall.add(boardMesh);
+  function drawBoard() {
+    const g = board.getContext('2d'); g.fillStyle = '#2b3a33'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = 'rgba(255,255,255,0.05)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % 256, (i * 61) % 192, 18, 2);
+    g.fillStyle = '#f1efe6'; g.font = 'bold 26px Georgia, serif'; g.textAlign = 'center'; g.fillText('TODAY', 128, 32);
+    g.font = '21px Georgia, serif'; const L = ['radish', 'carrot', 'tomato', 'cabbage', 'pumpkin', 'corn'].filter((c) => CROPS[c]).slice(0, 5);
+    L.forEach((c, i) => { const y = 64 + i * 27; g.textAlign = 'left'; g.fillStyle = '#f1efe6'; g.fillText(CROPS[c].name, 16, y); g.textAlign = 'right'; const t = trendArrow(c); g.fillStyle = t === '▲' ? '#9be08a' : t === '▼' ? '#f29a8a' : '#f1efe6'; g.fillText('$' + price(c).toFixed(2) + ' ' + t, 242, y); });
+    btex.needsUpdate = true;
+  }
+  drawBoard(); setInterval(drawBoard, 5000);
+  { // the hanging sign
+    const c = document.createElement('canvas'); c.width = 512; c.height = 72; const g = c.getContext('2d');
+    g.fillStyle = '#3f8a4f'; g.fillRect(0, 0, 512, 72); g.fillStyle = '#f5efe0'; g.font = 'bold 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SEEDS  &  PRODUCE', 256, 39);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.18), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(0, 2.15, 1.026); stall.add(m);
+  }
+  MD.loadModel('models/pr_stall.glb').then((m) => { m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); stall.add(m); }).catch((e) => console.warn('Stall model not loaded', e));
+  const nearStall = () => { const f = window.__farmer && window.__farmer.F; if (!f) return false; return Math.hypot(f.pos.x - (STALL.x - 1.6), f.pos.z - STALL.z) < STALL.reach; };
+  // prompt over the farmer's head when standing at the counter
+  const near = document.createElement('button'); near.type = 'button'; near.className = 'shopnear'; near.hidden = true; near.innerHTML = '<kbd>E</kbd>Market stall'; host.appendChild(near);
+  near.addEventListener('click', () => openShop());
+  setInterval(() => { const f = window.__farmer && window.__farmer.F; near.hidden = !(f && f.on && nearStall() && shopEl.hidden); if (shopEl && !shopEl.hidden && f && f.on && !nearStall()) closeShop(); }, 200);
+  // the shop panel
+  const shopEl = document.createElement('div'); shopEl.className = 'shop'; shopEl.hidden = true; host.appendChild(shopEl);
+  const SHOP_CROPS = Object.keys(CROPS);
+  function openShop() {
+    const f = window.__farmer && window.__farmer.F;
+    if (f && f.on && !nearStall()) { say('Walk to the market stall to shop (the striped awning at the edge of the open land)'); return; }
+    shopEl.hidden = false; bar.hidden = true; drawShop();
+  }
+  function closeShop() { shopEl.hidden = true; bar.hidden = false; }
+  function drawShop() {
+    if (shopEl.hidden) return;
+    const bn = Object.values(P.basket).reduce((a, b) => a + b, 0), bv = Object.entries(P.basket).reduce((a, [c, k]) => a + k * price(c), 0);
+    const html = `<div class="shead"><b>Market stall</b><span class="wal">${money(wallet)}</span><button type="button" data-s="x" aria-label="Close">×</button></div>`
+      + `<div class="srow sh"><span>Crop</span><span>Seeds</span><span>Packet of ${PACK}</span><span></span><span>Sells</span><span>Basket</span></div>`
+      + `<div class="slist">` + SHOP_CROPS.map((c) => { const pp = packPrice(c), t = trendArrow(c), k = P.basket[c] || 0;
+        return `<div class="srow${P.crop === c ? ' cur' : ''}" data-c="${c}"><span class="cn">${CROPS[c].name}<small>${yieldOf(c)} a tile</small></span><span>${P.seeds[c] || 0}</span>`
+          + `<span>${cents(pp)}</span><span class="bb"><button type="button" data-s="b1" ${wallet < pp ? 'disabled' : ''}>Buy</button><button type="button" data-s="b5" ${wallet < pp * 5 ? 'disabled' : ''}>×5</button></span>`
+          + `<span class="${t === '▲' ? 'up' : t === '▼' ? 'dn' : ''}">${cents(price(c))} ${t}</span><span>${k ? k + ' · ' + cents(k * price(c)) : '–'}</span></div>`; }).join('') + `</div>`
+      + `<div class="sfoot"><span>${bn ? `Basket: ${bn} crops worth ${cents(bv)}` : 'Basket empty: harvest ripe tiles with the sickle'}</span><button type="button" class="sellall" data-s="sell" ${bn ? '' : 'disabled'}>Sell basket</button></div>`;
+    // update in place so a button is never swapped out from under a press
+    const t = document.createElement('div'); t.innerHTML = html;
+    if (!sync(shopEl, t)) { const st = shopEl.querySelector('.slist'), y = st ? st.scrollTop : 0; shopEl.innerHTML = html; const sl = shopEl.querySelector('.slist'); if (sl) sl.scrollTop = y; }
+  }
+  function sync(a, b) {
+    if (a.childNodes.length !== b.childNodes.length) return false;
+    for (let i = 0; i < a.childNodes.length; i++) {
+      const x = a.childNodes[i], y = b.childNodes[i];
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) return false;
+      if (x.nodeType === 3) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+      if (x.className !== y.className) x.className = y.className;
+      if (x.disabled !== undefined && x.disabled !== y.disabled) x.disabled = y.disabled;
+      if (!sync(x, y)) return false;
+    }
+    return true;
+  }
+  shopEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button'), row = e.target.closest('[data-c]');
+    if (b && b.dataset.s === 'x') return closeShop();
+    if (b && b.dataset.s === 'sell') return sell();
+    if (!row) return; const c = row.dataset.c;
+    if (b && (b.dataset.s === 'b1' || b.dataset.s === 'b5')) {
+      const n = b.dataset.s === 'b5' ? 5 : 1, cost = packPrice(c) * n; if (cost > wallet) return say(`A packet of ${CROPS[c].name.toLowerCase()} seeds costs ${money(packPrice(c))}`);
+      wallet -= cost; P.seeds[c] = (P.seeds[c] || 0) + PACK * n; P.crop = c; say(`Bought ${PACK * n} ${CROPS[c].name.toLowerCase()} seeds for ${money(cost)}`); save();
+    } else P.crop = c;   // tapping a row picks that crop for the seed bag
+    hotbar(); drawShop();
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shopEl.hidden) closeShop(); });
+  setInterval(drawShop, 1000);
+
   hotbar();
   setInterval(() => { if (dirty) redraw(); }, 250);
-  window.__plots = { P, apply, sell, setTool, farmable, hotbar, redraw: () => redraw() };
+  window.__plots = { P, apply, sell, setTool, farmable, hotbar, redraw: () => redraw(), openShop, closeShop, nearStall, STALL, packPrice, shopEl };
 })();
 // ---------- the walking farmer: press F (or the Walk button) to step into the yard as a farmer. WASD or the arrow keys
 // walk relative to the camera (a joystick on touch screens), the camera follows, and Space (or the Use button) uses the
