@@ -57,7 +57,47 @@ update at runtime. This asset defines:
 Open/comfort/animation behaviour and the live data bindings are specified in the
 `vr-menu-ui` skill and will be built behind a feature brief in Stage 4.
 
+## Wrist device + open animation (concept)
+The menu is anchored to a **wrist watch** on the player's left arm (Apple-Watch-style:
+body, straps, crown, emissive face showing clock / level / "OPEN MENU"). Pressing the
+**left-controller menu button (≡)** unfolds the three panels out of the watch and fans
+them into the arc with an ease-out overshoot, plus a sound effect.
+
+| File | What it is |
+|------|------------|
+| `make_watchface.py` | Watch-face texture → `out/watch_face.png` |
+| `make_sfx.py` | Synthesized `out/open_menu.wav` + `out/close_menu.wav` (numpy, no assets) |
+| `build_watch_anim.py` | Forearm + watch + animated unfold → `out/anim/*.png` + `.blend` |
+| `out/canopy_menu_open.mp4` | Encoded unfold with the open sound (ffmpeg) |
+| `out/canopy_menu_open.gif` | Silent GIF fallback |
+
+Rebuild the animation:
+```bash
+python3 art/menu_panel/make_sfx.py
+python3 art/menu_panel/make_watchface.py
+python3 art/menu_panel/build_watch_anim.py           # renders out/anim/f####.png
+cd art/menu_panel/out && ffmpeg -y -framerate 30 -i anim/f%04d.png -i open_menu.wav \
+  -c:v libx264 -pix_fmt yuv420p -crf 20 -af "adelay=300|300" -shortest canopy_menu_open.mp4
+```
+Note: rendered on **Cycles-CPU** because EEVEE needs a GPU/EGL this headless box lacks.
+In Unity this is realtime, so neither constraint applies.
+
+### How the open animation + SFX map to Unity
+- **Anchor:** parent the menu rig to a transform on the left-hand/controller model
+  (the watch), offset above the wrist. The watch mesh comes from the `.glb`.
+- **Trigger:** bind the **left menu button** via the Input System / XRI
+  (`<XRController>{LeftHand}/menuButton` or the OpenXR menu action).
+- **Animation:** an `Animator` state (or a coroutine driving an `AnimationCurve` with
+  ease-out-back) scales + fans the panels from the watch over ~0.45 s; reverse on close.
+- **Sound:** an `AudioSource` on the rig plays `open_menu.wav` on open,
+  `close_menu.wav` on close (spatialized, so it comes from the wrist).
+- **Comfort:** open at a fixed arm's-length distance, world-locked once open (not
+  head-locked), so it doesn't swim.
+
 ## Not yet done (honest status)
-- This is a **static concept render + model**, verified only as images in this
-  container. It has **not** been imported into Unity, built, or viewed in a headset.
-- No interaction, animation, data binding, or open/close yet — that's Stage 4.
+- Everything here is a **concept: renders, an animation clip, and a model**, verified
+  only as images/video in this container. It has **not** been imported into Unity,
+  built, or viewed in a headset.
+- No real interaction, data binding, or input wiring yet — that's the Stage 4 build.
+- The animation preview is Cycles-CPU at 1024×640; final look (bloom, framerate,
+  realtime response) will differ in-engine.

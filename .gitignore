@@ -43,3 +43,7 @@ secrets.json
 # Blender render byproducts are reproducible; keep source + key deliverables only.
 # (renders/glb/blend ARE committed as design references — comment out below to ignore)
 *.blend1
+
+# Rendered animation frame sequences (reproducible)
+art/menu_panel/out/anim/
+__pycache__/
