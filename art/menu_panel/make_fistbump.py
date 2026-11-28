@@ -46,9 +46,9 @@ def burst(size, cx, cy, color):
     od.ellipse((cx-90,cy-90,cx+90,cy+90),fill=(*color,160))
     return ov.filter(ImageFilter.GaussianBlur(6))
 
-def timer_ring(d, cx, cy, r, frac, color):
-    d.ellipse((cx-r,cy-r,cx+r,cy+r),outline=(40,60,48),width=12)
-    d.arc((cx-r,cy-r,cx+r,cy+r),-90,-90+360*frac,fill=color,width=12)
+def timer_ring(d, cx, cy, r, frac, color, w=14):
+    d.ellipse((cx-r,cy-r,cx+r,cy+r),outline=(92,98,106),width=w)        # grey base
+    d.arc((cx-r,cy-r,cx+r,cy+r),-90,-90+360*frac,fill=color,width=w)    # green sweep 0->360
 
 def make():
     CW,CH=820,1000; pad=20; W=pad+(CW+pad)*3; H=CH+pad*2
@@ -70,10 +70,11 @@ def make():
     img.alpha_composite(glow(img.size, mid, cy-10, 180, (90,255,150)))
     d=ImageDraw.Draw(img)
     f1=draw_climber(d, mid-210, cy, 1.0, L, +1); f2=draw_climber(d, mid+210, cy, 1.0, Rc, -1)
+    # ring ENCIRCLES BOTH FISTS: grey base, green line sweeps 360 until full
+    timer_ring(d, mid, cy-10, 250, 0.6, GREEN, w=16)
     text(d,(mid,pad+70),"2  ·  HOLD",F(30,True),fill=GREEN,anchor="mm",ls=3)
     text(d,(mid,pad+150),"HOLD STILL…",F(52,True),fill=GREEN,anchor="mm",ls=2)
-    timer_ring(d, mid, pad+310, 68, 0.6, GREEN)   # HUD countdown above the fists
-    text(d,(mid,pad+310),"3.0s",F(38,True),fill=GREEN,anchor="mm",ls=1)
+    text(d,(mid,cy-10+250+34),"3.0s",F(34,True),fill=GREEN,anchor="mm",ls=1)
     text(d,(mid-210,pad+CH-70),"CLIMBER_041",F(26,True),fill=TEXT,anchor="mm",ls=1)
     text(d,(mid+210,pad+CH-70),"MOSSFOOT",F(26,True),fill=TEXT,anchor="mm",ls=1)
     # --- Stage 3: friends! ---
