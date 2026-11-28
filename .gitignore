@@ -39,3 +39,7 @@ Thumbs.db
 *.env
 .env.*
 secrets.json
+
+# Blender render byproducts are reproducible; keep source + key deliverables only.
+# (renders/glb/blend ARE committed as design references — comment out below to ignore)
+*.blend1
