@@ -88,6 +88,9 @@ dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13p
 .hotbar small { opacity: 0.75; font-weight: 500; }
 .pop { position: absolute; z-index: 7; pointer-events: none; transform: translate(-50%, 0); font: 800 15px Inter, Arial, sans-serif; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 6px rgba(0,0,0,0.4); transition: transform 1.2s cubic-bezier(.2,.7,.3,1), opacity 1.2s ease-in; white-space: nowrap; }
 .pop.big { font-size: 22px; }
+.joy { position: absolute; left: 18px; bottom: 96px; width: 110px; height: 110px; border-radius: 50%; background: rgba(21,18,13,0.45); border: 2px solid rgba(255,255,255,0.3); z-index: 6; touch-action: none; }
+.joy .knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(240,236,226,0.85); }
+.joyuse { position: absolute; right: 18px; bottom: 110px; width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); background: #e8b923; color: #15120d; font: 800 16px Inter, Arial, sans-serif; z-index: 6; touch-action: none; }
 .pop.go { transform: translate(-50%, -46px); opacity: 0; }
 @media (max-width: 640px) { .hotbar { bottom: 54px; } .hotbar button { min-height: 36px; padding: 3px 7px; font-size: 11px; } .hotbar kbd { display: none; } }
 .guide { position: absolute; left: 10px; top: 46px; z-index: 5; width: 236px; background: rgba(21,18,13,0.88); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 10px; font-size: 12px; color: var(--fg); }
@@ -2301,7 +2304,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     const bn = Object.values(P.basket).reduce((a, b) => a + b, 0), bv = Object.entries(P.basket).reduce((a, [c, k]) => a + k * price(c), 0);
     bar.innerHTML = TOOLS.map(([id, t, key]) => `<button type="button" data-tool="${id}" aria-pressed="${P.tool === id}"><kbd>${key}</kbd>${id === 'seed' ? `${CROPS[P.crop].name} <small>${money(seedOf(P.crop))}</small>` : t}</button>`).join('')
       + (P.tool === 'seed' ? '<button type="button" data-act="crop" title="Next crop">Next crop</button>' : '')
-      + `<button type="button" data-act="brush" title="Brush size (B)">${P.brush === 3 ? '3×3' : '1×1'}</button><button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="go">Open land</button>`;
+      + `<button type="button" data-act="brush" title="Brush size (B)">${P.brush === 3 ? '3×3' : '1×1'}</button><button type="button" data-act="sell" class="sell">Sell ${bn ? `${bn} · ${money(bv)}` : ''}</button><button type="button" data-act="walk" aria-pressed="${!!(window.__farmer && window.__farmer.F.on)}"><kbd>F</kbd>Walk</button><button type="button" data-act="go">Open land</button>`;
   }
   function setTool(t) {
     P.tool = P.tool === t ? null : t; cursor.visible = false; hotbar();
@@ -2312,6 +2315,7 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.act === 'crop') { const L = Object.keys(CROPS); P.crop = L[(L.indexOf(P.crop) + 1) % L.length]; hotbar(); say(`${CROPS[P.crop].name}: ${money(seedOf(P.crop))} a tile, sells for ${money(price(P.crop))} ${trendArrow(P.crop)} each, ${yieldOf(P.crop)} a tile`); }
     else if (b.dataset.act === 'sell') sell();
+    else if (b.dataset.act === 'walk') { if (window.__farmer) window.__farmer.setWalking(!window.__farmer.F.on); }
     else if (b.dataset.act === 'brush') { P.brush = P.brush === 3 ? 1 : 3; hotbar(); }
     else if (b.dataset.act === 'go') { camAnim = null; controls.target.set(-38, 0, -2); camera.position.set(-31, 11, 9); controls.update(); }
   });
@@ -2347,7 +2351,102 @@ else { placeBuilding('barn', -16, 12, Math.PI / 2); wsRefreshDraft(); }
   }
   hotbar();
   setInterval(() => { if (dirty) redraw(); }, 250);
-  window.__plots = { P, apply, sell, setTool, farmable, redraw: () => redraw() };
+  window.__plots = { P, apply, sell, setTool, farmable, hotbar, redraw: () => redraw() };
+})();
+// ---------- the walking farmer: press F (or the Walk button) to step into the yard as a farmer. WASD or the arrow keys
+// walk relative to the camera (a joystick on touch screens), the camera follows, and Space (or the Use button) uses the
+// tool in hand on the tile in front of the farmer. Clicking or dragging over tiles still works while walking. ----------
+(function walkingFarmer() {
+  const F = { on: false, pos: new V(-28, 0, 6), yaw: -Math.PI / 2, vel: 0, phase: 0, swing: 0, keys: new Set(), joy: { x: 0, y: 0 }, root: null, n: {}, tools: {}, tool: null };
+  const root = new THREE.Group(); root.name = 'Farmer'; root.visible = false; scene.add(root); F.root = root;
+  MD.loadModel('models/ch_farmer.glb').then((m) => {
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = 0.6; o.material.needsUpdate = true; } } });
+    root.add(m); ['hips', 'torso', 'head', 'armL', 'armR', 'legL', 'legR', 'hand'].forEach((k) => { F.n[k] = m.getObjectByName(k); });
+    ['hoe', 'seed', 'water', 'sickle'].forEach((k) => MD.loadModel('models/ch_tool_' + k + '.glb').then((t) => { t.visible = false; t.traverse((o) => { if (o.isMesh) o.castShadow = true; }); if (F.n.hand) F.n.hand.add(t); F.tools[k] = t; showTool(); }));
+  }).catch((e) => console.warn('Farmer model not loaded', e));
+  function showTool() { const want = window.__plots && { hoe: 'hoe', seed: 'seed', water: 'water', harvest: 'sickle' }[window.__plots.P.tool]; Object.entries(F.tools).forEach(([k, t]) => { t.visible = k === want; }); }
+
+  // touch controls: a joystick on the left and a Use button on the right
+  const joy = document.createElement('div'); joy.className = 'joy'; joy.hidden = true; joy.innerHTML = '<div class="knob"></div>'; host.appendChild(joy);
+  const use = document.createElement('button'); use.type = 'button'; use.className = 'joyuse'; use.textContent = 'Use'; use.hidden = true; host.appendChild(use);
+  let joyId = null;
+  joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); moveJoy(e); e.preventDefault(); });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) moveJoy(e); });
+  const endJoy = () => { joyId = null; F.joy.x = 0; F.joy.y = 0; joy.firstChild.style.transform = ''; };
+  joy.addEventListener('pointerup', endJoy); joy.addEventListener('pointercancel', endJoy);
+  function moveJoy(e) { const r = joy.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), l = Math.min(1, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1); F.joy.x = dx * l; F.joy.y = dy * l; joy.firstChild.style.transform = `translate(${F.joy.x * 30}px, ${F.joy.y * 30}px)`; }
+  use.addEventListener('pointerdown', (e) => { e.preventDefault(); useTool(); });
+
+  function setWalking(on) {
+    if (on === F.on) return; F.on = on; root.visible = on; joy.hidden = use.hidden = !on || !touch;
+    if (on) {
+      if (drive.on) setDriving(false);
+      camAnim = null; controls.target.set(F.pos.x, 1.0, F.pos.z);
+      camera.position.set(F.pos.x - Math.sin(F.yaw) * 6.5, 5.2, F.pos.z - Math.cos(F.yaw) * 6.5); controls.update();
+      toast(touch ? 'Walking: move with the joystick, Use works the tile in front of you' : 'Walking: WASD to move, Space uses the tool on the tile in front, F to stop walking');
+    }
+    if (window.__plots) window.__plots.hotbar();
+  }
+  // the tile in front of the farmer
+  const front = () => [F.pos.x + Math.sin(F.yaw) * 0.9, F.pos.z + Math.cos(F.yaw) * 0.9];
+  function useTool() {
+    if (!F.on || !window.__plots || !window.__plots.P.tool) { if (F.on) toast('Pick a tool first: 1 hoe, 2 seeds, 3 water, 4 harvest'); return; }
+    const [x, z] = front(); window.__plots.apply(x, z); F.swing = 1;
+  }
+  addEventListener('keydown', (e) => {
+    if (/input|select|textarea/i.test((document.activeElement || {}).tagName || '') || BUILD.kind) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f' && !e.repeat && !drive.on) { setWalking(!F.on); e.preventDefault(); return; }
+    if (!F.on) return;
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { F.keys.add(k); e.preventDefault(); }
+    if (k === ' ') { e.preventDefault(); if (!e.repeat) useTool(); F.keys.add(' '); }
+  });
+  addEventListener('keyup', (e) => F.keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => F.keys.clear());
+
+  // collision: the farmer is a 0.35 m circle that slides along buildings and machines
+  const R = 0.35;
+  function blocked(x, z) {
+    if (Math.hypot(x, z) > 160) return true;
+    for (const bd of STATICS) { if (bd === groundBody || bd.userData === 'wall') continue; const lo = bd.aabb.lowerBound, hi = bd.aabb.upperBound; if (hi.y < 0.25) continue; if (x + R > lo.x && x - R < hi.x && z + R > lo.z && z - R < hi.z) return true; }
+    return false;
+  }
+  let useRepeat = 0;
+  window.__farmerFrame = (dt) => {
+    if (!F.on) return;
+    dt = Math.min(dt, 0.1);
+    const K = F.keys, has = (...a) => a.some((k) => K.has(k));
+    let ix = (has('d', 'arrowright') ? 1 : 0) - (has('a', 'arrowleft') ? 1 : 0) + F.joy.x, iz = (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0) - F.joy.y;
+    const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
+    // camera-relative: forward is from the camera toward the farmer, on the ground
+    const fx = controls.target.x - camera.position.x, fz = controls.target.z - camera.position.z, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
+    const mx = ux * iz - uz * ix, mz = uz * iz + ux * ix, ml = Math.hypot(mx, mz);
+    const target = ml > 0.05 ? 4.2 * Math.min(1, ml) : 0;
+    F.vel += (target - F.vel) * Math.min(1, dt * 10);
+    if (ml > 0.05) { const want = Math.atan2(mx, mz); let e = Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw)); F.yaw += e * Math.min(1, dt * 12); }
+    const step = F.vel * dt, ox = F.pos.x, oz = F.pos.z;
+    if (step > 0) {
+      const dx = ml > 0.05 ? mx / ml * step : 0, dz = ml > 0.05 ? mz / ml * step : 0;
+      if (!blocked(F.pos.x + dx, F.pos.z)) F.pos.x += dx;
+      if (!blocked(F.pos.x, F.pos.z + dz)) F.pos.z += dz;
+    }
+    // holding Space keeps working tiles as the farmer walks over a patch
+    if (K.has(' ')) { useRepeat -= dt; if (useRepeat <= 0) { useRepeat = 0.18; const [x, z] = front(); if (window.__plots && window.__plots.P.tool) window.__plots.apply(x, z); F.swing = Math.max(F.swing, 0.6); } } else useRepeat = 0;
+    // the camera follows, keeping whatever angle and distance the player has orbited to
+    const mvx = F.pos.x - ox, mvz = F.pos.z - oz; camera.position.x += mvx; camera.position.z += mvz; controls.target.set(F.pos.x, 1.0, F.pos.z);
+    // pose: walk cycle, a little bob, and the tool swing
+    const moving = Math.min(1, F.vel / 4.2); F.phase += F.vel * dt * 2.6;
+    root.position.set(F.pos.x, 0, F.pos.z); root.rotation.y = F.yaw;
+    const n = F.n, sw = Math.sin(F.phase) * 0.7 * moving;
+    if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; }
+    if (n.armL) n.armL.rotation.x = -sw * 0.8;
+    F.swing = Math.max(0, F.swing - dt * 3.2);
+    if (n.armR) n.armR.rotation.x = sw * 0.8 - Math.sin(F.swing * Math.PI) * 1.4 - (F.tools && window.__plots && window.__plots.P.tool ? 0.35 : 0);
+    if (n.hips) n.hips.position.y = Math.abs(Math.sin(F.phase)) * 0.05 * moving;
+    if (n.torso) n.torso.rotation.x = 0.06 * moving + Math.sin(F.swing * Math.PI) * 0.15;
+    showTool();
+  };
+  window.__farmer = { F, setWalking, useTool };
 })();
 setInterval(save, 30000); addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 $('save-now').onclick = () => toast(save() ? 'Farm saved' : 'Saving is not available here');
@@ -2356,7 +2455,7 @@ $('new-game').onclick = () => { if (!confirm('Start a new farm? The saved one is
 // ---------- loop ----------
 let paintT = 0, screenT = 0, uiT = 0, aviT = 0;
 function frame(dt) {
-  animateInteract(dt);
+  animateInteract(dt); if (window.__farmerFrame) window.__farmerFrame(dt);
   const simDt = dt * speed, n = Math.max(1, Math.ceil(simDt / 0.1));
   for (let i = 0; i < n; i++) simStep(simDt / n);
   physicsStep(dt);
@@ -2449,7 +2548,7 @@ function animateInteract(dt) {
     if (k >= 1) { P.root.scale.setScalar(P.s0); scene.remove(P.ring); P.ring.geometry.dispose(); P.ring.material.dispose(); POPS.splice(i, 1); }
   }
 }
-window.__fw = { snapshot, applySave, field2, buyField2: () => { field2Owned = true; paintField2(); }, getWallet: () => wallet, seedCost, MARKET, price, twm: tw, ray, MODELS, partModels, popIn, pickUpPart, pickUpBuilding, showHint, hoverInfo, pgrid, PW, startPart, placePart, partsSim, canPlacePart, core, CR, coreMods, rebuildCoreMods, rt, custom, DS, bay, wsRebuildBuilt, wsRefreshDraft, ws: () => ({ wsBuilt, wsDraft, wsLink }), digester, steward, logic, rov, stw, dgm, lc, diagnose, setSoil: (m) => document.querySelector(`[data-soil="${m}"]`).click(), tractorSim, chain, placed, startBuild, moveGhost, confirmBuild, BUILD, save, readSave, IMPL, trac, runAudit, net, MODELS, lineSim, fieldSim, buildFieldMeshes, tr, camera, controls, wind, solar, tank, pump, drone, grid, gsim, field, props, chassis, vehicle, select, openInspect, frame, render, setTab: (t) => $('tab-' + t).click(), doAction, setHour: (h) => { hour = h; updateEnv(); }, setWind: (w) => { windBase = w; }, setWeather: (w) => { weather = w; }, setSpeed: (s) => { speed = s; }, step: (secs, sp) => { const s0 = speed; speed = sp || 1; for (let i = 0; i < secs * 30; i++) frame(1 / 30); speed = s0; }, drive, setDriving, gfx };
+window.__fw = { STATICS, snapshot, applySave, field2, buyField2: () => { field2Owned = true; paintField2(); }, getWallet: () => wallet, seedCost, MARKET, price, twm: tw, ray, MODELS, partModels, popIn, pickUpPart, pickUpBuilding, showHint, hoverInfo, pgrid, PW, startPart, placePart, partsSim, canPlacePart, core, CR, coreMods, rebuildCoreMods, rt, custom, DS, bay, wsRebuildBuilt, wsRefreshDraft, ws: () => ({ wsBuilt, wsDraft, wsLink }), digester, steward, logic, rov, stw, dgm, lc, diagnose, setSoil: (m) => document.querySelector(`[data-soil="${m}"]`).click(), tractorSim, chain, placed, startBuild, moveGhost, confirmBuild, BUILD, save, readSave, IMPL, trac, runAudit, net, MODELS, lineSim, fieldSim, buildFieldMeshes, tr, camera, controls, wind, solar, tank, pump, drone, grid, gsim, field, props, chassis, vehicle, select, openInspect, frame, render, setTab: (t) => $('tab-' + t).click(), doAction, setHour: (h) => { hour = h; updateEnv(); }, setWind: (w) => { windBase = w; }, setWeather: (w) => { weather = w; }, setSpeed: (s) => { speed = s; }, step: (secs, sp) => { const s0 = speed; speed = sp || 1; for (let i = 0; i < secs * 30; i++) frame(1 / 30); speed = s0; }, drive, setDriving, gfx };
 const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
