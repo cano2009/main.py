@@ -1,0 +1,17 @@
+[project]
+name = "substance-blender-mcp"
+version = "1.0.0"
+description = "MCP server connecting Claude to Blender and Adobe Substance 3D Painter"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2"]
+
+[project.scripts]
+substance-blender-mcp = "substance_blender_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["substance_blender_mcp"]
