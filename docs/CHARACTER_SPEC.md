@@ -8,7 +8,7 @@ and designs follow this form.
 - **No legs, no feet.** Never add legs/feet to the player model.
 - Large head with **big, expressive dark eyes** (glossy, with highlights), a cream
   muzzle/face patch, small nostrils, a simple mouth, and small ears flush to the head.
-- **Long arms** ending in **large chunky mitt hands** (the hands are how you climb/move).
+- **Long arms** ending in **large paddle mitt hands with exactly THREE (3) fingers** (the hands are how you climb/move). Never 4 or 5.
 - Smooth, stylized cartoon surfaces (subtle organic bump, not glossy plastic).
 - Identity: our moss-green colour (recolourable) + original face — **not** a copy of
   Gorilla Tag; the ape form is generic, the design is ours.

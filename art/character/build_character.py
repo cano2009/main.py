@@ -116,14 +116,13 @@ mouth=ellipsoid("Mouth",(0,0.58,1.37),0.11,0.04,0.035); setmat(mouth,NOSE)
 
 # ------------------------------------------------------------------ big ape hands (palm mitt + fingers + thumb)
 def make_hand(side):
-    # big chunky stylized mitt: one solid rounded palm + 4 fingertip bumps on the
-    # outer edge + a thumb bump. No capsules (those made a swirl).
-    wx,wy,wz=side*1.78,0.05,0.90
-    palm=ellipsoid("Palm",(wx,wy,wz),0.22,0.15,0.26); setmat(palm,HAND)
+    # big stylized paddle mitt with exactly THREE fingers (per spec).
+    wx,wy,wz=side*1.74,0.05,0.90
+    palm=ellipsoid("Palm",(wx,wy,wz),0.24,0.13,0.27); setmat(palm,HAND)   # flat paddle
     sp2=palm.modifiers.new('s','SUBSURF'); sp2.levels=1
-    for dz in (0.17,0.06,-0.05,-0.16):                     # 4 fingertip bumps, outer edge, in a row
-        f=ellipsoid("Fin",(wx+side*0.20,wy+0.02,wz+dz),0.075,0.075,0.085); setmat(f,HAND)
-    th=ellipsoid("Thumb",(wx-side*0.02,wy+0.15,wz-0.08),0.085,0.09,0.075); setmat(th,HAND)  # thumb (forward)
+    for dz in (0.17,0.0,-0.17):                            # 3 chunky fingers, outer edge
+        f=ellipsoid("Fin",(wx+side*0.24,wy+0.01,wz+dz),0.095,0.09,0.11); setmat(f,HAND)
+        sfm=f.modifiers.new('s','SUBSURF'); sfm.levels=1
 make_hand(-1); make_hand(1)
 
 # ------------------------------------------------------------------ grey studio world (floating, no floor), lights, cams
