@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Canopy climber — legless ape player model (Blender / bpy).
-Spec: rounded ape body, large head + big expressive eyes, long arms, large hands,
-NO legs/feet (body floats during locomotion), smooth stylized cartoon.
-Organic body from metaballs (head+torso+arms blend into one skin). Renders a wide
-T/A-pose plus a 3-4 and a face close-up, and exports GLB.
+Canopy climber — legless ape player model (Blender / bpy), matched to the user's
+reference: blue felt/fur body with white speckles, large white fuzzy belly, grey
+face mask + big black eyes, long thick horizontal arms, small tapered 3-finger
+hands, no legs (floats). Renders front/3-4/side/face + exports GLB.
 
 Run: python3 art/character/build_character.py   (FULL=1 for all angles)
 """
@@ -13,42 +12,57 @@ from mathutils import Vector, Euler
 
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,"out")
 os.makedirs(OUT, exist_ok=True)
-
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-scene.render.engine='CYCLES'; scene.cycles.device='CPU'; scene.cycles.samples=130
+scene.render.engine='CYCLES'; scene.cycles.device='CPU'; scene.cycles.samples=140
 scene.cycles.use_denoising=True
-scene.render.resolution_x=1500; scene.render.resolution_y=1000
-scene.view_settings.view_transform='Standard'; scene.view_settings.exposure=-0.3
+scene.render.resolution_x=1600; scene.render.resolution_y=1000
+scene.view_settings.view_transform='Standard'; scene.view_settings.exposure=-0.55
 
 # ------------------------------------------------------------------ materials
-def principled(name, base, rough=0.8, fuzz=0.0, metal=0.0, subsurf=0.0):
+def principled(name, base, rough=0.8, fuzz=0.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
     b=nt.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value=(*base,1)
-    b.inputs['Roughness'].default_value=rough; b.inputs['Metallic'].default_value=metal
-    if 'Subsurface Weight' in b.inputs and subsurf>0:
-        b.inputs['Subsurface Weight'].default_value=subsurf
+    b.inputs['Base Color'].default_value=(*base,1); b.inputs['Roughness'].default_value=rough
     if fuzz>0:
-        tex=nt.nodes.new('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value=60.0; tex.inputs['Detail'].default_value=6.0
-        bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=fuzz
-        nt.links.new(tex.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+        t=nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=60; t.inputs['Detail'].default_value=5
+        bm=nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value=fuzz
+        nt.links.new(t.outputs['Fac'],bm.inputs['Height']); nt.links.new(bm.outputs['Normal'],b.inputs['Normal'])
     return m
 
-BODY  = principled("Body",  (0.33,0.78,0.42), rough=0.88, fuzz=0.35, subsurf=0.12)
-FACE  = principled("Face",  (0.82,0.80,0.66), rough=0.85, fuzz=0.15)   # cream muzzle/face patch
-HAND  = principled("Hand",  (0.27,0.64,0.37), rough=0.85, fuzz=0.3)
-EYE   = principled("Eye",   (0.02,0.03,0.03), rough=0.18)              # big dark ape eyes
-NOSE  = principled("Nose",  (0.12,0.10,0.10), rough=0.6)
+def felt(name, base, fleck, rough=0.95, bump=0.45):
+    """Heathered felt/fur look: speckled colour + fine fuzzy bump."""
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
+    b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=rough
+    # speckle colour
+    nc=nt.nodes.new('ShaderNodeTexNoise'); nc.inputs['Scale'].default_value=160; nc.inputs['Detail'].default_value=2
+    ramp=nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position=0.58; ramp.color_ramp.elements[1].position=0.74  # sparse flecks
+    nt.links.new(nc.outputs['Fac'], ramp.inputs['Fac'])
+    mix=nt.nodes.new('ShaderNodeMixRGB')
+    mix.inputs['Color1'].default_value=(*base,1); mix.inputs['Color2'].default_value=(*fleck,1)
+    nt.links.new(ramp.outputs['Color'], mix.inputs['Fac'])
+    nt.links.new(mix.outputs['Color'], b.inputs['Base Color'])
+    # fine fuzz bump
+    nf=nt.nodes.new('ShaderNodeTexNoise'); nf.inputs['Scale'].default_value=450; nf.inputs['Detail'].default_value=4
+    bmp=nt.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value=bump
+    nt.links.new(nf.outputs['Fac'], bmp.inputs['Height']); nt.links.new(bmp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+FUR   = felt("Fur",  (0.24,0.34,0.76),(0.55,0.64,0.90))     # saturated blue + light-blue flecks
+BELLYM= felt("Belly",(0.88,0.90,0.94),(0.72,0.75,0.82), bump=0.32)  # white/grey belly
+FACEM = principled("Face",(0.74,0.74,0.76), rough=0.55, fuzz=0.06)  # smoother grey mask
+EYE   = principled("Eye", (0.02,0.03,0.03), rough=0.16)
+NOSE  = principled("Nose",(0.30,0.30,0.32), rough=0.55)
 HILITE= bpy.data.materials.new("Hi"); HILITE.use_nodes=True
-_e=HILITE.node_tree.nodes.new('ShaderNodeEmission'); _e.inputs['Strength'].default_value=1.2
+_e=HILITE.node_tree.nodes.new('ShaderNodeEmission'); _e.inputs['Strength'].default_value=1.1
 HILITE.node_tree.links.new(_e.outputs[0], HILITE.node_tree.nodes['Material Output'].inputs['Surface'])
 
 def setmat(o,m): o.data.materials.clear(); o.data.materials.append(m)
 def smooth(o):
     for p in o.data.polygons: p.use_smooth=True
 
-# ------------------------------------------------------------------ body (metaballs -> one skin), LEGLESS
+# ------------------------------------------------------------------ body (metaballs), legless, long thick arms
 mb=bpy.data.metaballs.new("ApeMeta"); mb.resolution=0.055; mb.render_resolution=0.04; mb.threshold=0.55
 body=bpy.data.objects.new("Climber", mb); scene.collection.objects.link(body)
 def ball(co,r): e=mb.elements.new(type='BALL'); e.co=Vector(co); e.radius=r
@@ -58,100 +72,84 @@ def chain(a,b,r0,r1,n):
     a,b=Vector(a),Vector(b)
     for i in range(n): t=i/(n-1); ball(a.lerp(b,t), r0+(r1-r0)*t)
 
-# large head
-ellip((0,0.05,1.58),0.9,0.52,0.48,0.48)
-ball((0,0.30,1.52),0.26)                 # muzzle/brow forward
-# neck bridge
-ball((0,0.02,1.22),0.34)
-# rounded ape torso, tapering to a floating rounded bottom (NO legs)
-ellip((0,0,0.95),0.9,0.60,0.44,0.52)
-ball((0,0,0.64),0.46)
-ball((0,0,0.40),0.34)
-ball((0,0,0.22),0.24)                    # rounded base tip (floats)
-# shoulders
-ball((-0.52,0,1.18),0.30); ball((0.52,0,1.18),0.30)
-# long arms, slight A-pose, blending to shoulders, ending big
-for s in (-1,1):
-    chain((s*0.54,0.02,1.18),(s*1.25,0.03,1.02),0.23,0.17,7)
-    chain((s*1.25,0.03,1.02),(s*1.78,0.05,0.90),0.17,0.14,6)
+ellip((0,0.05,1.56),0.9,0.50,0.46,0.46)          # head
+ball((0,0.28,1.50),0.24)                          # muzzle
+ball((0,0.02,1.22),0.34)                          # neck
+ellip((0,0,0.95),0.9,0.60,0.44,0.52)              # chest
+ball((0,0,0.64),0.46); ball((0,0,0.40),0.34); ball((0,0,0.22),0.24)   # torso -> floating base
+ball((-0.52,0,1.20),0.30); ball((0.52,0,1.20),0.30)                   # shoulders
+for s in (-1,1):                                  # long, thick, ~horizontal arms
+    chain((s*0.54,0.02,1.18),(s*1.45,0.02,1.17),0.25,0.22,6)
+    chain((s*1.45,0.02,1.17),(s*2.02,0.03,1.15),0.22,0.16,5)
 
 bpy.context.view_layer.objects.active=body; body.select_set(True)
 bpy.ops.object.convert(target='MESH'); body=bpy.context.active_object
 sub=body.modifiers.new('sub','SUBSURF'); sub.levels=2; sub.render_levels=2
-smooth(body); setmat(body,BODY)
+smooth(body); setmat(body,FUR)
 
-# ------------------------------------------------------------------ shaped mesh parts
+# ------------------------------------------------------------------ shaped parts
 def uvsphere(name,loc,r,seg=28,ring=18):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=ring,radius=r,location=loc)
     o=bpy.context.active_object; o.name=name; smooth(o); return o
 def ellipsoid(name,loc,sx,sy,sz,rot=(0,0,0)):
     o=uvsphere(name,loc,1.0); o.scale=(sx,sy,sz); o.rotation_euler=Euler(rot)
     bpy.ops.object.transform_apply(scale=True,rotation=True); return o
-def capsule(name,p0,p1,r):
-    p0,p1=Vector(p0),Vector(p1); d=p1-p0; L=max(d.length,1e-4)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=r,depth=L,location=(p0+p1)/2)
-    o=bpy.context.active_object; o.name=name
-    o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
-    smooth(o)
-    for cap in (p0,p1): uvsphere(name+"_c",cap,r)
-    return o
 
-# ears (small, embedded into the head sides)
+# ears (flush, blue)
 for s in (-1,1):
-    ear=ellipsoid("Ear",(s*0.355,0.04,1.58),0.10,0.08,0.13); setmat(ear,BODY)
-    se=ear.modifiers.new('s','SUBSURF'); se.levels=1
-
-# face patch (cream), flattened onto the front of the head
-patch=ellipsoid("FacePatch",(0,0.44,1.52),0.30,0.12,0.34); setmat(patch,FACE)
-sp=patch.modifiers.new('s','SUBSURF'); sp.levels=1
-
-# big expressive dark eyes (rounder, friendly), with a small highlight
+    ear=ellipsoid("Ear",(s*0.355,0.04,1.56),0.10,0.08,0.13); setmat(ear,FUR)
+    ear.modifiers.new('s','SUBSURF').levels=1
+# large white belly patch
+belly=ellipsoid("Belly",(0,0.34,0.78),0.34,0.15,0.50); setmat(belly,BELLYM)
+belly.modifiers.new('s','SUBSURF').levels=1
+# grey face mask — smaller/centered so blue fur frames forehead + cheeks
+patch=ellipsoid("FaceMask",(0,0.44,1.49),0.25,0.12,0.33); setmat(patch,FACEM)
+patch.modifiers.new('s','SUBSURF').levels=1
+# big black eyes + highlight
 for s in (-1,1):
-    e=ellipsoid("Eye",(s*0.175,0.52,1.59),0.15,0.10,0.17); setmat(e,EYE)
-    hi=uvsphere("Hi",(s*0.145,0.61,1.66),0.03); setmat(hi,HILITE)
+    e=ellipsoid("Eye",(s*0.165,0.52,1.57),0.145,0.10,0.165); setmat(e,EYE)
+    uvsphere("Hi",(s*0.14,0.61,1.64),0.028).data.materials.append(HILITE)
 # nostrils + mouth
 for s in (-1,1):
-    n=ellipsoid("Nostril",(s*0.05,0.60,1.45),0.025,0.02,0.03); setmat(n,NOSE)
-mouth=ellipsoid("Mouth",(0,0.58,1.37),0.11,0.04,0.035); setmat(mouth,NOSE)
+    ellipsoid("Nostril",(s*0.05,0.60,1.43),0.022,0.02,0.028).data.materials.append(NOSE)
+ellipsoid("Mouth",(0,0.58,1.35),0.10,0.04,0.032).data.materials.append(NOSE)
 
-# ------------------------------------------------------------------ big ape hands (palm mitt + fingers + thumb)
+# small tapered 3-finger hands (blue felt)
 def make_hand(side):
-    # big stylized paddle mitt with exactly THREE fingers (per spec).
-    wx,wy,wz=side*1.74,0.05,0.90
-    palm=ellipsoid("Palm",(wx,wy,wz),0.24,0.13,0.27); setmat(palm,HAND)   # flat paddle
-    sp2=palm.modifiers.new('s','SUBSURF'); sp2.levels=1
-    for dz in (0.17,0.0,-0.17):                            # 3 chunky fingers, outer edge
-        f=ellipsoid("Fin",(wx+side*0.24,wy+0.01,wz+dz),0.095,0.09,0.11); setmat(f,HAND)
-        sfm=f.modifiers.new('s','SUBSURF'); sfm.levels=1
+    wx,wy,wz=side*2.00,0.04,1.14
+    palm=ellipsoid("Palm",(wx,wy,wz),0.17,0.11,0.21); setmat(palm,FUR)
+    palm.modifiers.new('s','SUBSURF').levels=1
+    for dz in (0.13,0.0,-0.13):
+        f=ellipsoid("Fin",(wx+side*0.17,wy,wz+dz),0.06,0.06,0.075); setmat(f,FUR)
+        f.modifiers.new('s','SUBSURF').levels=1
 make_hand(-1); make_hand(1)
 
-# ------------------------------------------------------------------ grey studio world (floating, no floor), lights, cams
+# ------------------------------------------------------------------ grey studio, lights, cameras
 world=bpy.data.worlds.new("W"); scene.world=world; world.use_nodes=True
-world.node_tree.nodes['Background'].inputs['Color'].default_value=(0.21,0.22,0.24,1)
-world.node_tree.nodes['Background'].inputs['Strength'].default_value=0.8
+world.node_tree.nodes['Background'].inputs['Color'].default_value=(0.24,0.25,0.27,1)
+world.node_tree.nodes['Background'].inputs['Strength'].default_value=0.9
 def area(name,loc,rot,energy,size,color=(1,1,1)):
     l=bpy.data.lights.new(name,'AREA'); l.energy=energy; l.size=size; l.color=color
     o=bpy.data.objects.new(name,l); scene.collection.objects.link(o); o.location=loc; o.rotation_euler=Euler(rot)
-area("Key",(-3.0,-4.0,3.6),(math.radians(52),0,math.radians(-36)),260,4.0,(1.0,0.97,0.92))
-area("Fill",(3.6,-3.0,1.6),(math.radians(78),0,math.radians(50)),90,4.5,(0.85,0.92,1.0))
-area("Rim",(0.8,4.0,3.4),(math.radians(125),0,math.radians(8)),200,3.0,(0.7,1.0,0.8))
+area("Key",(-3.4,-4.4,3.8),(math.radians(52),0,math.radians(-36)),220,4.5,(1.0,0.98,0.95))
+area("Fill",(4.0,-3.2,1.6),(math.radians(78),0,math.radians(50)),80,5.0,(0.9,0.94,1.0))
+area("Rim",(0.8,4.4,3.4),(math.radians(125),0,math.radians(8)),150,3.2,(0.9,0.95,1.0))
 
-cam_data=bpy.data.cameras.new("Cam"); cam_data.lens=55
+cam_data=bpy.data.cameras.new("Cam")
 cam=bpy.data.objects.new("Cam",cam_data); scene.collection.objects.link(cam); scene.camera=cam
-def shoot(name, cam_loc, look, lens=55):
+def shoot(name, cam_loc, look, lens):
     cam_data.lens=lens; cam.location=cam_loc
     cam.rotation_euler=(Vector(look)-Vector(cam_loc)).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=os.path.join(OUT,name+".png"); bpy.ops.render.render(write_still=True)
 
-shoot("char_front",(0,7.6,1.1),(0,0,1.0),lens=50)          # wide, whole wingspan
+shoot("char_front",(0,8.8,1.05),(0,0,1.0),44)
 if os.environ.get("FULL"):
-    shoot("char_three",(4.2,5.6,1.6),(0,0,1.05),lens=55)
-    shoot("char_side",(6.6,0.2,1.2),(0,0,1.0),lens=60)
-    shoot("char_face",(0,3.0,1.62),(0,0.3,1.58),lens=85)   # face close-up
+    shoot("char_three",(4.8,6.4,1.6),(0,0,1.05),52)
+    shoot("char_side",(7.4,0.2,1.2),(0,0,1.0),60)
+    shoot("char_face",(0,3.0,1.58),(0,0.3,1.55),85)
 
-# export (body + face parts; not lights)
 for o in bpy.data.objects:
     if o.type=='MESH': o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"canopy_climber.glb"),export_format='GLB',use_selection=True,export_apply=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"canopy_climber.blend"))
-print("DONE ape character ->",OUT)
+print("DONE ape v3 ->",OUT)
