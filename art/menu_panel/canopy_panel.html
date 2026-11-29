@@ -1,232 +1,157 @@
-<title>Canopy Stone Panel</title>
+<title>Canopy Pixel Panel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
 <style>
-/* Canopy VR menu — CARVED STONE panel with real rock texture.
-   Grey chiselled tablet floating over a jungle sky, engraved headings,
-   stone nav tablets, coloured stone buttons. No hologram, no neon.
-   Texture is procedural SVG turbulence baked into the stone surfaces. */
+/* Canopy VR menu — flat PIXEL panel. Black panels, white pixel text, simple
+   square buttons, red/grey square toggles. Basic + readable. Fonts:
+   Press Start 2P (blocky display, SIL OFL) + VT323 (readable pixel, SIL OFL).
+   Original: no copied branding or fonts from any other game. */
 :root{
-  /* stone palette */
-  --stone-lt:#c7c2bb; --stone:#a7a29b; --stone-md:#8e8982; --stone-dk:#6f6a63; --stone-dkr:#565149;
-  --well:#726d66; --well-dk:#5f5a53;
-  --carve-hi:rgba(255,255,255,.55); --carve-lo:rgba(40,36,30,.6);
-  --ink:#3a352d; --ink-soft:#514b41; --ink-faint:#6d665b; --parch:#efe7d6;
-  /* accents (coloured stone buttons / gems) */
-  --moss:#6fb04a; --moss-dk:#4c8a2c; --amber:#e8962e; --amber-dk:#b96c15;
-  --sky:#4a9fd8; --sky-dk:#2d79ad; --rose:#d8588f; --rose-dk:#a8336a;
-  --gold:#f3c43a;
-  --rad:22px; color-scheme:light;
-  --tex:url("stone_tile.png"); --texd:url("stone_dark.png"); --blocks:url("stone_blocks.jpg");
-  --font:"Nunito",system-ui,sans-serif; --disp:"Lilita One",system-ui,cursive; --round:"Fredoka",system-ui,sans-serif;
+  --scene0:#12302a; --scene1:#060d0b;
+  --panel:#16171c; --card:#1c1e25; --card2:#131419; --row:#20222b; --well:#121318; --well-dk:#0c0d11;
+  --edge:#000000; --edge2:#3a3d47;
+  --btn:#dcdcce; --btn-dk:#c4c4b4; --btn-ink:#15151a;
+  --parch:#f2f2ea; --ink:#f2f2ea; --ink-soft:#9ea2ab; --ink-faint:#71747d;
+  --moss:#55c24a; --moss-dk:#3f9e35;
+  --amber:#e8972f; --amber-dk:#c77a16;
+  --sky:#3fa0e0; --sky-dk:#2f7fbb;
+  --rose:#e23b6d; --rose-dk:#bc2b55;
+  --red:#e8382b; --red-dk:#c22a20;
+  --gold:#f2cf3d; --purple:#9b6bd8;
+  /* legacy names kept so inline styles still resolve, remapped to flat palette */
+  --stone-lt:#dcdcce; --stone:#9ea2ab; --stone-md:#2a2c33; --stone-dk:#4a4d55; --stone-dkr:#000000;
+  --rad:14px; color-scheme:dark;
+  --font:"VT323",monospace; --disp:"Press Start 2P",monospace; --round:"VT323",monospace;
 }
 *{box-sizing:border-box}
 html,body{min-height:100%}
-body{margin:0;color:var(--ink);font-family:var(--font);
-  /* jungle sky backdrop */
+body{margin:0;color:var(--parch);font-family:var(--font);
   background:
-   radial-gradient(1200px 600px at 50% -8%, #bfe8f5 0%, #8fd0ec 36%, #63b7e0 70%, #4aa0d0 100%),
-   #4aa0d0;
+   radial-gradient(1200px 760px at 50% -12%, var(--scene0) 0%, #0b1a17 46%, var(--scene1) 100%),
+   var(--scene1);
   padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   display:flex;align-items:center;justify-content:center;overflow-x:hidden}
-/* soft clouds + distant canopy */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-   radial-gradient(300px 120px at 18% 22%, rgba(255,255,255,.85), transparent 70%),
-   radial-gradient(360px 130px at 82% 16%, rgba(255,255,255,.7), transparent 70%),
-   radial-gradient(260px 100px at 60% 30%, rgba(255,255,255,.6), transparent 70%)}
-body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointer-events:none;z-index:0;
-  background:
-   radial-gradient(60% 120% at 12% 100%, #4f8f3e 0%, transparent 60%),
-   radial-gradient(55% 120% at 88% 100%, #3f7d33 0%, transparent 60%),
-   radial-gradient(70% 140% at 50% 120%, #2f6b2a 0%, transparent 55%);
-  mask:linear-gradient(0deg,#000 40%,transparent)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(130% 120% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%)}
 .wrap{width:100%;max-width:1160px;margin:auto;position:relative;z-index:1}
 
-/* ---- the stone tablet ---- */
-.shell{position:relative;border-radius:calc(var(--rad) + 14px);
-  padding:16px;
-  /* hand-painted stone-block slab, form-shaded with a soft-light vignette */
-  background:
-   radial-gradient(135% 125% at 28% 6%, rgba(255,255,255,.22), rgba(0,0,0,.12) 64%, rgba(0,0,0,.4) 100%),
-   var(--blocks);
-  background-size:cover, cover;
-  background-blend-mode:soft-light, normal;
-  border:3px solid var(--stone-dkr);
-  box-shadow:
-   0 2px 0 var(--carve-hi) inset,
-   0 -6px 18px rgba(40,36,30,.35) inset,
-   0 0 0 3px #b6b1a9,
-   0 34px 60px -22px rgba(20,30,20,.6),
-   0 10px 0 -2px rgba(40,36,30,.35);
-}
-/* chiselled arrow/chevron carvings around the border (like the reference) */
-.shell::before{content:"";position:absolute;inset:9px;border-radius:calc(var(--rad) + 4px);pointer-events:none;
-  border:2px dashed rgba(40,36,30,.22);
-  box-shadow:0 0 0 2px rgba(255,255,255,.18) inset}
+/* ---- the panel ---- */
+.shell{position:relative;border-radius:calc(var(--rad) + 6px);padding:12px;
+  background:#0a0b0e;border:3px solid var(--edge);
+  box-shadow:0 0 0 2px #23252c, 0 30px 60px -22px rgba(0,0,0,.8)}
 .screen{position:relative;border-radius:var(--rad);overflow:hidden;
-  background:
-   radial-gradient(135% 125% at 50% -4%, rgba(255,255,255,.14), rgba(0,0,0,.2) 58%, rgba(0,0,0,.46) 100%),
-   var(--blocks);
-  background-size:cover, cover;
-  background-blend-mode:soft-light, normal;
-  border:2px solid var(--stone-dkr);
-  box-shadow:0 3px 0 var(--carve-hi) inset, 0 -8px 20px rgba(40,36,30,.3) inset, 0 0 90px 14px rgba(30,24,16,.4) inset}
+  background:var(--panel);border:3px solid var(--edge);
+  box-shadow:0 0 0 1px var(--edge2) inset}
 
-/* close knob top-right (decorative) */
-.knob{position:absolute;top:-14px;right:-10px;width:46px;height:46px;border-radius:50%;z-index:6;
-  background:radial-gradient(circle at 35% 30%, #ff8a5c, var(--amber-dk));
-  border:3px solid #7a3d12;display:grid;place-items:center;color:#fff;font-family:var(--disp);font-size:20px;
-  box-shadow:0 6px 10px rgba(0,0,0,.35), 0 2px 0 rgba(255,255,255,.4) inset;cursor:pointer;transition:.12s}
-.knob:hover{transform:scale(1.06) rotate(8deg)} .knob:active{transform:scale(.94)}
+/* close knob */
+.knob{position:absolute;top:-12px;right:-10px;width:42px;height:42px;border-radius:9px;z-index:6;
+  background:var(--red);border:3px solid var(--edge);display:grid;place-items:center;color:#fff;
+  font-family:var(--disp);font-size:13px;cursor:pointer;transition:.1s;box-shadow:0 4px 0 var(--red-dk)}
+.knob:hover{filter:brightness(1.08)} .knob:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red-dk)}
 
 /* ---- top bar ---- */
-.top{display:flex;align-items:center;gap:14px;padding:16px 18px;position:relative;
-  border-bottom:3px solid rgba(40,36,30,.35);box-shadow:0 3px 0 rgba(255,255,255,.3)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:3px solid var(--edge);background:#101116}
 .brand{display:flex;align-items:center;gap:12px}
-.brand .leaf{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;
-  background:radial-gradient(circle at 35% 30%, #8ed36a, var(--moss-dk));border:3px solid #35611d;
-  box-shadow:0 3px 6px rgba(0,0,0,.3), 0 2px 0 rgba(255,255,255,.4) inset}
-.brand b{font-family:var(--disp);font-size:26px;letter-spacing:.02em;color:var(--parch);line-height:.9;
-  text-shadow:0 2px 0 var(--stone-dkr), 0 3px 2px rgba(0,0,0,.4), 0 -1px 0 rgba(0,0,0,.3)}
-.brand span{display:block;font-family:var(--round);font-weight:700;color:var(--ink-soft);font-size:11px;letter-spacing:.24em}
+.brand .leaf{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font-size:20px;
+  background:var(--moss-dk);border:3px solid var(--edge)}
+.brand b{font-family:var(--disp);font-size:16px;color:#fff;line-height:1.1}
+.brand span{display:block;font-family:var(--font);color:var(--ink-soft);font-size:15px;letter-spacing:.12em;margin-top:3px}
 .spacer{flex:1}
-/* currency chips carved into stone */
-.chip{display:flex;align-items:center;gap:9px;padding:8px 14px;border-radius:14px;font-family:var(--round);font-weight:700;font-size:15px;
-  background:linear-gradient(180deg, var(--well), var(--well-dk));border:2px solid var(--stone-dkr);
-  box-shadow:0 2px 0 rgba(255,255,255,.25) inset, 0 -3px 8px rgba(40,36,30,.4) inset, 0 3px 5px rgba(0,0,0,.2)}
-.chip .gem{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;border:2px solid rgba(0,0,0,.3)}
-.chip.sap .gem{background:radial-gradient(circle at 35% 30%,#ffd36b,var(--amber-dk))}
-.chip.amb .gem{background:radial-gradient(circle at 35% 30%,#8ed36a,var(--moss-dk))}
-.chip b{color:var(--parch);text-shadow:0 1px 1px rgba(0,0,0,.45)} .chip .txt{color:var(--ink-soft);font-size:11px;font-weight:700;letter-spacing:.08em}
-.avatar{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 7px;border-radius:999px;
-  background:linear-gradient(180deg,var(--well),var(--well-dk));border:2px solid var(--stone-dkr);
-  box-shadow:0 2px 0 rgba(255,255,255,.25) inset, 0 3px 5px rgba(0,0,0,.2)}
-.avatar .face{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:19px;
-  background:radial-gradient(circle at 40% 30%,#8ed36a,var(--moss-dk));border:2px solid #35611d}
-.avatar .nm{font-family:var(--round);font-weight:700;font-size:14px;color:var(--parch);line-height:1.1;text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.avatar .lv{color:var(--gold);font-weight:700;font-size:10px}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;
+  background:var(--well);border:2px solid var(--edge)}
+.chip .gem{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:11px;border:2px solid var(--edge)}
+.chip.sap .gem{background:var(--amber)} .chip.amb .gem{background:var(--moss)}
+.chip b{font-family:var(--disp);font-size:11px;color:#fff} .chip .txt{font-family:var(--font);color:var(--ink-soft);font-size:14px}
+.avatar{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:9px;background:var(--well);border:2px solid var(--edge)}
+.avatar .face{width:32px;height:32px;border-radius:7px;display:grid;place-items:center;font-size:18px;background:var(--moss-dk);border:2px solid var(--edge)}
+.avatar .nm{font-family:var(--disp);font-size:10px;color:#fff;line-height:1.3}
+.avatar .lv{font-family:var(--font);color:var(--gold);font-size:14px;line-height:1}
 
 /* ---- body grid ---- */
 .body{display:grid;grid-template-columns:238px 1fr;min-height:566px}
-.nav{padding:14px;display:flex;flex-direction:column;gap:5px;
-  border-right:3px solid rgba(40,36,30,.35);box-shadow:3px 0 0 rgba(255,255,255,.22)}
-.nav .grp{font-family:var(--round);font-weight:700;color:var(--ink-soft);font-size:10px;letter-spacing:.2em;margin:12px 8px 4px;text-shadow:0 1px 0 rgba(255,255,255,.35)}
-/* each nav item is a little carved stone tablet */
-.nitem{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:13px;cursor:pointer;
-  font-family:var(--round);font-weight:700;font-size:15px;color:var(--ink);position:relative;
-  background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(0,0,0,.12)), var(--tex);
-  background-size:cover, 220px 220px;background-blend-mode:soft-light, normal;
-  border:2px solid var(--stone-dkr);
-  box-shadow:0 2px 0 rgba(255,255,255,.4) inset, 0 -3px 6px rgba(40,36,30,.3) inset, 0 3px 4px rgba(0,0,0,.14);
-  transition:transform .12s, filter .15s}
-.nitem svg{width:19px;height:19px;flex:none;stroke:var(--ink-soft);fill:none;stroke-width:2.1;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+.nav{padding:12px;display:flex;flex-direction:column;gap:6px;border-right:3px solid var(--edge);background:#101116}
+.nav .grp{font-family:var(--disp);color:var(--ink-faint);font-size:8px;letter-spacing:.1em;margin:12px 6px 4px}
+.nitem{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;cursor:pointer;
+  font-family:var(--disp);font-size:9px;line-height:1.5;color:var(--parch);position:relative;
+  background:var(--row);border:2px solid var(--edge);box-shadow:0 3px 0 rgba(0,0,0,.5);transition:.1s}
+.nitem svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2}
 .nitem .lab{flex:1}
-.nitem .cnt{font-family:var(--round);font-weight:700;font-size:11px;color:#fff;background:radial-gradient(circle at 35% 30%,#ff7aa8,var(--rose-dk));border:2px solid var(--rose-dk);border-radius:999px;padding:1px 8px}
-.nitem:hover{transform:translateX(2px);filter:brightness(1.05)}
-.nitem.on{color:var(--parch);
-  background:linear-gradient(180deg, #8ed36a, var(--moss-dk));border-color:#35611d;
-  box-shadow:0 2px 0 rgba(255,255,255,.4) inset, 0 -4px 8px rgba(20,50,10,.4) inset, 0 4px 6px rgba(0,0,0,.22);
-  text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.nitem.on svg{stroke:var(--parch)}
-.nitem.on::after{content:"";position:absolute;left:-2px;top:8px;bottom:8px;width:5px;border-radius:4px;background:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.nitem .cnt{font-family:var(--disp);font-size:8px;color:#fff;background:var(--rose);border:2px solid var(--edge);border-radius:6px;padding:2px 6px}
+.nitem:hover{filter:brightness(1.18)}
+.nitem:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.nitem.on{background:var(--red);border-color:var(--edge);color:#fff;box-shadow:0 3px 0 var(--red-dk)}
+.nitem.on .cnt{background:#fff;color:var(--red)}
 
 /* ---- content stage ---- */
 .stage{position:relative;padding:22px 24px;overflow:auto;max-height:72vh}
-.view{animation:rise .3s cubic-bezier(.2,.7,.2,1)}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view{animation:rise .22s steps(4)}
+@keyframes rise{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.view{animation:none}}
-.h1{font-family:var(--disp);font-weight:400;font-size:30px;margin:0 0 2px;display:flex;align-items:center;gap:12px;
-  color:var(--parch);text-shadow:0 2px 0 var(--stone-dkr), 0 3px 3px rgba(0,0,0,.4)}
-.sub{color:var(--ink-soft);font-weight:600;font-size:14px;margin:0 0 18px}
-.sub b{color:var(--amber-dk)}
+.h1{font-family:var(--disp);font-size:18px;color:#fff;margin:0 0 10px;display:flex;align-items:center;gap:12px;line-height:1.3}
+.sub{font-family:var(--font);color:var(--ink-soft);font-size:18px;margin:0 0 18px;line-height:1.2}
+.sub b{color:var(--gold)}
 .row{display:flex;gap:14px;flex-wrap:wrap}
-/* carved stone card / well */
-.card{position:relative;border-radius:16px;padding:16px;
-  background:
-   linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.28) 70%, rgba(0,0,0,.4)),
-   var(--texd);
-  background-size:cover, 300px 300px;
-  background-blend-mode:soft-light, normal;
-  border:2px solid var(--stone-dkr);
-  box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 12px rgba(40,36,30,.45) inset, 0 4px 6px rgba(0,0,0,.18)}
-.card.glow{box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 12px rgba(40,36,30,.45) inset, 0 0 0 2px var(--gold), 0 4px 10px rgba(0,0,0,.25)}
-.lbl{font-family:var(--round);color:var(--parch);font-size:11px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.bignum{font-family:var(--disp);font-weight:400;font-size:28px;color:var(--parch);text-shadow:0 2px 0 var(--stone-dkr),0 2px 3px rgba(0,0,0,.35)}
-/* carved progress groove filled with gold */
-.bar{height:16px;border-radius:999px;background:linear-gradient(180deg,var(--well-dk),#4a453e);border:2px solid var(--stone-dkr);overflow:hidden;position:relative;box-shadow:0 2px 5px rgba(0,0,0,.4) inset}
-.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(180deg,#ffe06b,var(--amber));box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 -3px 4px rgba(150,90,0,.4) inset;transition:width 1s cubic-bezier(.2,.7,.2,1)}
-/* stone buttons */
-.btn{font-family:var(--round);font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;transition:transform .12s, filter .15s;
-  background:linear-gradient(180deg,var(--stone-lt),var(--stone-md));border:2px solid var(--stone-dkr);border-radius:13px;padding:11px 16px;
-  display:inline-flex;align-items:center;gap:8px;
-  box-shadow:0 2px 0 rgba(255,255,255,.45) inset, 0 -3px 6px rgba(40,36,30,.3) inset, 0 4px 5px rgba(0,0,0,.18)}
-.btn:hover{transform:translateY(-1px);filter:brightness(1.05)} .btn:active{transform:translateY(1px) scale(.99)}
-.btn.primary{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4);background:linear-gradient(180deg,#8ed36a,var(--moss-dk));border-color:#35611d;
-  box-shadow:0 2px 0 rgba(255,255,255,.4) inset, 0 -4px 7px rgba(20,50,10,.4) inset, 0 4px 6px rgba(0,0,0,.22)}
-.btn.amber{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4);background:linear-gradient(180deg,#ffc45e,var(--amber-dk));border-color:#7a3d12}
-.btn.sky{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4);background:linear-gradient(180deg,#7cc3ec,var(--sky-dk));border-color:#1d587f}
-.btn.rose{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4);background:linear-gradient(180deg,#f07fac,var(--rose-dk));border-color:#7d244d}
-.btn.ghost{background:transparent;box-shadow:0 0 0 2px rgba(40,36,30,.25) inset;color:var(--ink-soft)}
-.btn[disabled]{opacity:.55;cursor:default;filter:grayscale(.3)}
-.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--round);font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;border:2px solid}
-.pill.on{color:#fff;background:linear-gradient(180deg,#8ed36a,var(--moss-dk));border-color:#35611d;text-shadow:0 1px 1px rgba(0,0,0,.35)}
-.pill.off{color:var(--ink-soft);background:linear-gradient(180deg,var(--stone-lt),var(--stone-md));border-color:var(--stone-dkr)}
+.card{position:relative;border-radius:10px;padding:16px;background:var(--card);border:2px solid var(--edge);box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.card.glow{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold), 0 4px 0 rgba(0,0,0,.45)}
+.lbl{font-family:var(--disp);color:#e7e7df;font-size:9px;letter-spacing:.04em;text-transform:uppercase;line-height:1.5}
+.bignum{font-family:var(--disp);font-size:17px;color:#fff;line-height:1.4}
+.bar{height:16px;border-radius:5px;background:var(--well-dk);border:2px solid var(--edge);overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;background:var(--gold);transition:width .6s steps(12)}
+.btn{font-family:var(--disp);font-size:10px;line-height:1.5;color:var(--btn-ink);cursor:pointer;transition:.1s;
+  background:var(--btn);border:2px solid var(--edge);border-radius:8px;padding:11px 14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.btn.primary{background:var(--moss);color:#09220a;border-color:var(--edge);box-shadow:0 4px 0 var(--moss-dk)}
+.btn.amber{background:var(--amber);color:#2a1702;box-shadow:0 4px 0 var(--amber-dk)}
+.btn.sky{background:var(--sky);color:#06243a;box-shadow:0 4px 0 var(--sky-dk)}
+.btn.rose{background:var(--rose);color:#fff;box-shadow:0 4px 0 var(--rose-dk)}
+.btn.ghost{background:transparent;color:var(--ink-soft);box-shadow:none}
+.btn[disabled]{opacity:.5;cursor:default;filter:grayscale(.4)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-size:8px;padding:5px 9px;border-radius:6px;border:2px solid var(--edge);line-height:1.5}
+.pill.on{color:#09220a;background:var(--moss)}
+.pill.off{color:var(--ink-soft);background:var(--row)}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .list{display:flex;flex-direction:column;gap:10px}
-/* carved row */
-.line{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;
-  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(40,36,30,.1));
-  border:2px solid rgba(40,36,30,.3);
-  box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 3px 5px rgba(0,0,0,.12)}
-.line .ttl{font-family:var(--round);font-weight:700;color:var(--ink)}
-.modrow{cursor:pointer;transition:transform .1s}
-.modrow:hover{transform:translateX(2px)}
-.modrow.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset, 0 3px 5px rgba(0,0,0,.18)}
-.sw{width:44px;height:44px;border-radius:12px;flex:none;border:2px solid rgba(0,0,0,.3);box-shadow:0 2px 0 rgba(255,255,255,.3) inset}
-.status-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}
-.sgreen{background:#6fd04a} .samber{background:var(--amber)} .sgrey{background:var(--stone-dk)}
-/* stone toggle */
-.toggle{width:52px;height:28px;border-radius:999px;border:2px solid var(--stone-dkr);background:linear-gradient(180deg,var(--well-dk),#4a453e);position:relative;cursor:pointer;transition:.2s;flex:none;box-shadow:0 2px 4px rgba(0,0,0,.35) inset}
-.toggle i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--stone-lt),var(--stone-dk));border:1px solid rgba(0,0,0,.3);transition:.2s;box-shadow:0 2px 3px rgba(0,0,0,.3)}
-.toggle.on{background:linear-gradient(180deg,#8ed36a,var(--moss-dk));border-color:#35611d} .toggle.on i{left:26px;background:radial-gradient(circle at 35% 30%,#fff,#dfd8cb)}
-/* carved slider groove */
-.slider{height:14px;border-radius:999px;background:linear-gradient(180deg,var(--well-dk),#4a453e);border:2px solid var(--stone-dkr);position:relative;cursor:pointer;flex:1;box-shadow:0 2px 4px rgba(0,0,0,.4) inset}
-.slider>b{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(180deg,#ffe06b,var(--amber));box-shadow:0 1px 0 rgba(255,255,255,.5) inset}
-.slider>i{position:absolute;top:-6px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--stone-lt),var(--stone-dk));border:2px solid var(--stone-dkr);transform:translateX(-11px);box-shadow:0 2px 4px rgba(0,0,0,.35)}
-/* rarity-framed cosmetic tiles (stone recessed) */
-.rar{border-radius:16px;padding:12px;border:3px solid;position:relative;overflow:hidden;cursor:pointer;transition:transform .14s;
-  background:
-   linear-gradient(180deg, rgba(255,255,255,.1), rgba(0,0,0,.32) 72%, rgba(0,0,0,.44)),
-   var(--texd);
-  background-size:cover, 280px 280px;
-  background-blend-mode:soft-light, normal;
-  box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 10px rgba(40,36,30,.4) inset, 0 4px 6px rgba(0,0,0,.2)}
-.rar:hover{transform:translateY(-3px)}
+.line{display:flex;align-items:center;gap:12px;border-radius:8px;padding:12px 14px;background:var(--row);border:2px solid var(--edge)}
+.line .ttl{font-family:var(--font);font-size:19px;color:#fff;line-height:1.1}
+.modrow{cursor:pointer;transition:.1s}
+.modrow:hover{filter:brightness(1.18)}
+.modrow.sel{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.sw{width:42px;height:42px;border-radius:7px;flex:none;border:2px solid var(--edge)}
+.status-dot{width:11px;height:11px;border-radius:3px;border:2px solid var(--edge)}
+.sgreen{background:var(--moss)} .samber{background:var(--amber)} .sgrey{background:var(--stone-dk)}
+/* square pixel toggle: grey = off, red = on (like the reference) */
+.toggle{width:30px;height:30px;border-radius:6px;border:2px solid var(--edge);background:var(--btn);cursor:pointer;transition:.1s;flex:none;position:relative}
+.toggle i{display:none}
+.toggle.on{background:var(--red)}
+.toggle.on::after{content:"";position:absolute;inset:6px;background:#fff;border-radius:2px}
+/* pixel slider */
+.slider{height:16px;border-radius:5px;background:var(--well-dk);border:2px solid var(--edge);position:relative;cursor:pointer;flex:1}
+.slider>b{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
+.slider>i{position:absolute;top:-5px;width:18px;height:22px;border-radius:4px;background:var(--btn);border:2px solid var(--edge);transform:translateX(-9px)}
+.rar{border-radius:10px;padding:12px;border:3px solid;position:relative;overflow:hidden;cursor:pointer;transition:.1s;background:var(--card2)}
+.rar:hover{filter:brightness(1.1)}
 .rar .thumb{height:92px;display:grid;place-items:center;margin-bottom:8px}
-.rar .nm{font-family:var(--round);font-weight:700;font-size:14px;text-align:center;color:var(--parch);text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.rar .tag{text-align:center;font-family:var(--round);font-size:10px;font-weight:700;letter-spacing:.1em;margin-top:6px;border-radius:8px;padding:3px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.rar .price{text-align:center;font-family:var(--round);font-size:14px;font-weight:700;margin-top:6px;color:var(--gold);text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.rewardbox{border:2px solid var(--stone-dkr);border-radius:14px;padding:10px;text-align:center;background:linear-gradient(180deg,var(--well),var(--well-dk));min-width:118px;
-  box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 3px 5px rgba(0,0,0,.15)}
-.rewardbox .nm{font-family:var(--round);font-weight:700;font-size:12px;color:var(--parch);text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.locked{opacity:.5}
-.bottom{display:flex;align-items:center;gap:12px;padding:12px 18px;font-family:var(--round);font-weight:700;color:var(--ink-soft);font-size:12px;
-  border-top:3px solid rgba(40,36,30,.35);box-shadow:0 -3px 0 rgba(255,255,255,.25)}
-.shimmer{position:absolute;inset:0;display:grid;place-items:center;z-index:5;
-  background:radial-gradient(130% 120% at 50% 0%, var(--stone), var(--stone-dk))}
-.shimmer .sp{width:38px;height:38px;border-radius:50%;border:4px solid var(--stone-dkr);border-top-color:var(--gold);animation:spin .8s linear infinite}
+.rar .nm{font-family:var(--disp);font-size:10px;text-align:center;color:#fff;line-height:1.4}
+.rar .tag{text-align:center;font-family:var(--disp);font-size:8px;margin-top:8px;border-radius:5px;padding:4px;color:#fff;border:2px solid var(--edge)}
+.rar .price{text-align:center;font-family:var(--disp);font-size:10px;margin-top:7px;color:var(--gold)}
+.rewardbox{border:2px solid var(--edge);border-radius:8px;padding:10px;text-align:center;background:var(--card);min-width:116px}
+.rewardbox .nm{font-family:var(--font);font-size:16px;color:#fff;line-height:1.1}
+.locked{opacity:.45}
+.bottom{display:flex;align-items:center;gap:10px;padding:11px 16px;font-family:var(--font);color:var(--ink-soft);font-size:16px;border-top:3px solid var(--edge);background:#101116}
+.shimmer{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:var(--panel)}
+.shimmer .sp{width:30px;height:30px;border:4px solid var(--edge2);border-top-color:var(--gold);animation:spin .8s steps(8) infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hidden{display:none!important}
-::-webkit-scrollbar{width:11px;height:11px}
-::-webkit-scrollbar-thumb{background:var(--stone-dk);border-radius:9px;border:2px solid var(--stone-md)}
-::-webkit-scrollbar-track{background:rgba(40,36,30,.15)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-thumb{background:var(--row);border:2px solid var(--edge);border-radius:4px}
+::-webkit-scrollbar-track{background:#0c0d11}
 
 @media(max-width:720px){
   .body{grid-template-columns:1fr}
-  .nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:3px solid rgba(40,36,30,.35);box-shadow:0 3px 0 rgba(255,255,255,.25);padding:10px}
+  .nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:3px solid var(--edge);padding:10px}
   .nav .grp{display:none}.nitem{white-space:nowrap}.nitem .lab{display:none}.nitem{padding:11px}
   .chip .txt,.avatar .nm,.avatar .lv{display:none}
   .grid3{grid-template-columns:1fr 1fr}
@@ -236,7 +161,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 
 <div class="wrap">
  <div class="shell">
-  <div class="knob" title="Close">✕</div>
+  <div class="knob" title="Close">X</div>
   <div class="screen">
    <div class="top">
      <div class="brand"><span class="leaf">🌿</span><div><b>CANOPY</b><span>JUNGLE TERMINAL</span></div></div>
@@ -270,7 +195,7 @@ const I = {
   mod:'<path d="M12 2l8 3v6c0 5-3.5 8.3-8 11-4.5-2.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
 };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
-const RAR = {COMMON:'#6fb04a',RARE:'#4a9fd8',EPIC:'#9b6bd8',LEGENDARY:'#e8962e'};
+const RAR = {COMMON:'#55c24a',RARE:'#3fa0e0',EPIC:'#9b6bd8',LEGENDARY:'#e8972f'};
 const money = n => n.toLocaleString();
 
 const NAV = [
@@ -295,113 +220,113 @@ const NAV = [
 
 const climbs=[['Reach the Canopy Ridge','+150 XP · +50 SAP','0 / 1'],['Swing 500m without falling','+200 XP · +50 SAP','0 / 1'],['Fist-bump a new climber','+125 XP · +40 SAP','0 / 3']];
 const items=[['Leaf Crest','🍃','COMMON','EQUIPPED'],['Grip Gloves','🧤','RARE','350'],['Glider Wings','🪽','EPIC','800'],['Bark Goggles','🥽','COMMON','OWNED'],['Vine Scarf','🧣','COMMON','120'],['Spore Halo','💫','EPIC','900'],['Bug Antenna','🐛','RARE','300'],['Moss Cape','🍀','RARE','250'],['Ridge Crown','👑','LEGENDARY','60◆']];
-const friends=[['Mossfoot','#6fb04a','IN RIDGE','samber','JOIN'],['Vinewhip','#e8962e','ONLINE','sgreen','JOIN'],['Barkbite','#4a9fd8','IN LOBBY','samber','JOIN'],['Sapling','#d8588f','ONLINE','sgreen',''],['Leaflord','#8fd36a','AFK','samber',''],['Ridgerunner','#9b6bd8','OFFLINE 1h','sgrey','']];
+const friends=[['Mossfoot','#55c24a','IN RIDGE','samber','JOIN'],['Vinewhip','#e8972f','ONLINE','sgreen','JOIN'],['Barkbite','#3fa0e0','IN LOBBY','samber','JOIN'],['Sapling','#e23b6d','ONLINE','sgreen',''],['Leaflord','#8fd36a','AFK','samber',''],['Ridgerunner','#9b6bd8','OFFLINE 1h','sgrey','']];
 
 function card(label,inner,cls=''){return `<div class="card ${cls}"><div class="lbl">${label}</div>${inner}</div>`}
 
 const VIEWS = {
- home:()=>`<div class="h1">Home</div><p class="sub">Welcome back, Climber. Season ends in <b>06:12:44</b>.</p>
+ home:()=>`<div class="h1">HOME</div><p class="sub">Welcome back, Climber. Season ends in <b>06:12:44</b>.</p>
    <div class="card glow" style="margin-bottom:14px">
      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="bignum">LEVEL 39</div><div class="lbl">1,476 / 3,900 XP</div></div>
      <div class="bar" style="margin-top:12px"><i style="width:38%"></i></div>
    </div>
    <div class="grid3" style="margin-bottom:16px">
-     ${card('Season','<div class="bignum">06:12:44</div><div style="color:var(--ink-soft);font-weight:600;font-size:12px">until rewards</div>')}
-     ${card('Party','<div class="bignum">11 / 16</div><div style="color:var(--ink-soft);font-weight:600;font-size:12px">in Canopy Ridge</div>')}
-     ${card('Best Height','<div class="bignum">1,204<span style="font-size:15px"> m</span></div><div style="color:var(--ink-soft);font-weight:600;font-size:12px">personal best</div>')}
+     ${card('Season','<div class="bignum">06:12:44</div><div style="color:var(--ink-soft);font-size:16px">until rewards</div>')}
+     ${card('Party','<div class="bignum">11 / 16</div><div style="color:var(--ink-soft);font-size:16px">in Canopy Ridge</div>')}
+     ${card('Best Height','<div class="bignum">1,204 M</div><div style="color:var(--ink-soft);font-size:16px">personal best</div>')}
    </div>
-   <div class="lbl" style="color:var(--ink);margin-bottom:8px">Daily Climbs · resets 16:57:13</div>
-   <div class="list">${climbs.map(c=>`<div class="line"><div style="flex:1"><div class="ttl">${c[0]}</div><div style="color:var(--ink-soft);font-weight:600;font-size:12px">${c[1]}</div></div><div class="pill off">${c[2]}</div></div>`).join('')}</div>`,
+   <div class="lbl" style="margin-bottom:8px">Daily Climbs · resets 16:57:13</div>
+   <div class="list">${climbs.map(c=>`<div class="line"><div style="flex:1"><div class="ttl">${c[0]}</div><div style="color:var(--ink-soft);font-size:15px">${c[1]}</div></div><div class="pill off">${c[2]}</div></div>`).join('')}</div>`,
 
- join:()=>`<div class="h1">Join Lobby</div><p class="sub">Enter a code or pick a public lobby.</p>
+ join:()=>`<div class="h1">JOIN LOBBY</div><p class="sub">Enter a code or pick a public lobby.</p>
    <div class="row" style="margin-bottom:18px;align-items:center">
-     <div style="display:flex;gap:7px">${'7K2-9QX'.split('').map(c=>c==='-'?'<span style="align-self:center;color:var(--ink-soft);font-weight:800">-</span>':`<span style="width:46px;height:54px;display:grid;place-items:center;border:2px solid var(--stone-dkr);border-radius:12px;font-family:var(--disp);font-size:24px;color:var(--parch);background:linear-gradient(180deg,var(--well-dk),#4a453e);box-shadow:0 2px 4px rgba(0,0,0,.4) inset;text-shadow:0 2px 0 rgba(0,0,0,.4)">${c}</span>`).join('')}</div>
-     <button class="btn primary" style="height:54px;flex:1;justify-content:center" onclick="fakeJoin(this)">JOIN</button>
+     <div style="display:flex;gap:7px">${'7K2-9QX'.split('').map(c=>c==='-'?'<span style="align-self:center;color:var(--ink-soft);font-family:var(--disp)">-</span>':`<span style="width:44px;height:52px;display:grid;place-items:center;border:2px solid var(--edge);border-radius:8px;font-family:var(--disp);font-size:18px;color:#fff;background:var(--well-dk)">${c}</span>`).join('')}</div>
+     <button class="btn primary" style="height:52px;flex:1" onclick="fakeJoin(this)">JOIN</button>
    </div>
-   <div class="lbl" style="color:var(--ink);margin-bottom:8px">Public Lobbies</div>
-   <div class="list">${[['Canopy Ridge','7K2-9QX',11,16],['Swingers Club','J4M-2P0',6,8],['Chill Branch','QX9-7LT',16,16],['Night Climb','B2F-5RK',3,12]].map(l=>{const full=l[2]>=l[3];return `<div class="line"><div style="flex:1"><div class="ttl">${l[0]}</div><div style="color:var(--ink-soft);font-weight:600;font-size:12px">CODE ${l[1]} · <span style="color:var(--moss-dk)">◉ PUBLIC</span></div></div><div class="bignum" style="font-size:19px;color:${full?'#b0402e':'var(--parch)'}">${l[2]}/${l[3]}</div><button class="btn ${full?'':'primary'}" ${full?'disabled':'onclick="fakeJoin(this)"'}>${full?'FULL':'JOIN'}</button></div>`}).join('')}</div>`,
+   <div class="lbl" style="margin-bottom:8px">Public Lobbies</div>
+   <div class="list">${[['Canopy Ridge','7K2-9QX',11,16],['Swingers Club','J4M-2P0',6,8],['Chill Branch','QX9-7LT',16,16],['Night Climb','B2F-5RK',3,12]].map(l=>{const full=l[2]>=l[3];return `<div class="line"><div style="flex:1"><div class="ttl">${l[0]}</div><div style="color:var(--ink-soft);font-size:15px">CODE ${l[1]} · <span style="color:var(--moss)">PUBLIC</span></div></div><div class="bignum" style="font-size:13px;color:${full?'var(--red)':'#fff'}">${l[2]}/${l[3]}</div><button class="btn ${full?'':'primary'}" ${full?'disabled':'onclick="fakeJoin(this)"'}>${full?'FULL':'JOIN'}</button></div>`}).join('')}</div>`,
 
- create:()=>`<div class="h1">Create Lobby</div><p class="sub">Host your own ridge.</p>
-   <div class="lbl" style="color:var(--ink);margin-bottom:6px">Visibility</div>
-   <div class="line" style="padding:7px;margin-bottom:14px;gap:8px"><button class="btn primary" style="flex:1;justify-content:center">◉ PUBLIC</button><button class="btn ghost" style="flex:1;justify-content:center">■ PRIVATE</button></div>
-   <div class="lbl" style="color:var(--ink);margin-bottom:6px">Lobby Name</div>
-   <div class="line" style="margin-bottom:14px"><input value="Canopy Ridge" style="flex:1;background:transparent;border:0;color:var(--ink);font:700 17px var(--round);outline:none"></div>
+ create:()=>`<div class="h1">CREATE LOBBY</div><p class="sub">Host your own ridge.</p>
+   <div class="lbl" style="margin-bottom:6px">Visibility</div>
+   <div class="line" style="padding:7px;margin-bottom:14px;gap:8px"><button class="btn primary" style="flex:1">PUBLIC</button><button class="btn ghost" style="flex:1">PRIVATE</button></div>
+   <div class="lbl" style="margin-bottom:6px">Lobby Name</div>
+   <div class="line" style="margin-bottom:14px"><input value="Canopy Ridge" style="flex:1;background:transparent;border:0;color:#fff;font:400 19px var(--font);outline:none"></div>
    <div class="row" style="margin-bottom:16px">
-     ${card('Player Limit','<div style="display:flex;align-items:center;gap:14px;margin-top:6px"><button class="btn" style="width:44px;justify-content:center">–</button><div class="bignum">16</div><button class="btn" style="width:44px;justify-content:center">+</button></div>')}
-     <div class="card" style="flex:1"><div class="lbl">Code</div><div class="bignum">7K2-9QX</div></div>
+     ${card('Player Limit','<div style="display:flex;align-items:center;gap:14px;margin-top:8px"><button class="btn" style="width:44px">-</button><div class="bignum">16</div><button class="btn" style="width:44px">+</button></div>')}
+     <div class="card" style="flex:1"><div class="lbl">Code</div><div class="bignum" style="margin-top:6px">7K2-9QX</div></div>
    </div>
-   <div class="lbl" style="color:var(--ink);margin-bottom:8px">Host Settings</div>
+   <div class="lbl" style="margin-bottom:8px">Host Settings</div>
    <div class="list" style="margin-bottom:16px">${[['Allow friends to join',1],['Join in progress',1],['Voice chat',1],['Spectators',0]].map(s=>`<div class="line"><div class="ttl" style="flex:1">${s[0]}</div><div class="toggle ${s[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}</div>
-   <button class="btn primary" style="width:100%;justify-content:center;height:52px">CREATE LOBBY</button>`,
+   <button class="btn primary" style="width:100%;height:50px">CREATE LOBBY</button>`,
 
- shop:()=>`<div class="h1">Shop</div><p class="sub">Featured cosmetics · rarity framed.</p>
+ shop:()=>`<div class="h1">SHOP</div><p class="sub">Featured cosmetics · rarity framed.</p>
    <div class="grid3">${items.map(it=>{const c=RAR[it[2]];const owned=it[3]==='OWNED'||it[3]==='EQUIPPED';return `<div class="rar" style="border-color:${c}" onclick="click_()">
-     <div class="thumb" style="font-size:48px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))">${it[1]}</div>
+     <div class="thumb" style="font-size:46px">${it[1]}</div>
      <div class="nm">${it[0]}</div>
-     <div class="tag" style="background:${c};border:2px solid rgba(0,0,0,.25)">${it[2]}</div>
-     <div class="price" style="color:${owned?'var(--parch)':'var(--gold)'}">${it[3]==='EQUIPPED'?'✓ EQUIPPED':owned?'OWNED':'◆ '+it[3]+(it[3].includes('◆')?'':' SAP')}</div></div>`}).join('')}</div>`,
+     <div class="tag" style="background:${c}">${it[2]}</div>
+     <div class="price" style="color:${owned?'#fff':'var(--gold)'}">${it[3]==='EQUIPPED'?'EQUIPPED':owned?'OWNED':'◆ '+it[3]+(it[3].includes('◆')?'':' SAP')}</div></div>`}).join('')}</div>`,
 
  pass:()=>{const tiers=[250,500,750,1000];const prem=[['Epic Crate','📦',1],['Epic Amethyst','🔮',2],['Item Upgrade','⬆️',4],['Epic Crate','📦',1]];const free=[['Item Upgrade','⬆️',2],['Common Crate','📦',1],['Random Item','🎲',6],['Rare Sapphire','💎',10]];
-   return `<div class="h1">Game Passes</div><p class="sub">Season Pass · <b>325</b> progress · ends in 28D 22h.</p>
-   <div class="row" style="margin-bottom:16px;align-items:center"><button class="btn amber">★ BUY PASS</button><div class="card" style="flex:1;padding:14px"><div class="bar"><i style="width:32%"></i></div></div></div>
+   return `<div class="h1">GAME PASSES</div><p class="sub">Season Pass · <b>325</b> progress · ends in 28D 22h.</p>
+   <div class="row" style="margin-bottom:16px;align-items:center"><button class="btn amber">BUY PASS</button><div class="card" style="flex:1;padding:14px"><div class="bar"><i style="width:32%"></i></div></div></div>
    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
-     ${prem.map(p=>`<div class="rewardbox" style="border-color:var(--amber-dk)"><div style="font-size:32px">${p[1]}</div><div class="nm">${p[0]}</div><div style="color:var(--gold);font-weight:700">×${p[2]}</div></div>`).join('')}
-     ${tiers.map(t=>`<div style="text-align:center"><div style="width:50px;height:50px;margin:auto;border-radius:50%;display:grid;place-items:center;font-family:var(--disp);font-size:16px;border:3px solid ${t<=400?'var(--moss-dk)':'var(--stone-dkr)'};background:linear-gradient(180deg,var(--well),var(--well-dk));color:${t<=400?'#dff6c9':'var(--parch)'};box-shadow:0 2px 4px rgba(0,0,0,.3)">${t}</div></div>`).join('')}
-     ${free.map((p,i)=>`<div class="rewardbox ${i>0?'locked':''}"><div style="font-size:32px">${p[1]}</div><div class="nm">${p[0]}</div><div style="color:var(--parch);font-weight:700">×${p[2]}</div></div>`).join('')}
+     ${prem.map(p=>`<div class="rewardbox" style="border-color:var(--amber)"><div style="font-size:30px">${p[1]}</div><div class="nm">${p[0]}</div><div style="color:var(--gold);font-family:var(--disp);font-size:10px;margin-top:4px">x${p[2]}</div></div>`).join('')}
+     ${tiers.map(t=>`<div style="text-align:center"><div style="width:48px;height:48px;margin:auto;border-radius:8px;display:grid;place-items:center;font-family:var(--disp);font-size:10px;border:3px solid ${t<=400?'var(--moss)':'var(--edge2)'};background:var(--well);color:${t<=400?'var(--moss)':'var(--ink-soft)'}">${t}</div></div>`).join('')}
+     ${free.map((p,i)=>`<div class="rewardbox ${i>0?'locked':''}"><div style="font-size:30px">${p[1]}</div><div class="nm">${p[0]}</div><div style="color:#fff;font-family:var(--disp);font-size:10px;margin-top:4px">x${p[2]}</div></div>`).join('')}
    </div>`},
 
- events:()=>`<div class="h1">Events</div><p class="sub">Limited-time challenges.</p>
-   <div class="list">${[['Moonlit Swing','Double XP all weekend','ENDS 1D 4h','#9b6bd8'],['Ridge Rush','Fastest climb leaderboard','LIVE','#6fb04a'],['Spore Storm','Rare drops in the mist','STARTS 3D','#4a9fd8']].map(e=>`<div class="line" style="padding:16px"><div class="sw" style="background:radial-gradient(circle at 35% 30%,#fff6,${e[3]})"></div><div style="flex:1"><div class="ttl" style="font-size:16px">${e[0]}</div><div style="color:var(--ink-soft);font-weight:600;font-size:13px">${e[1]}</div></div><div class="pill ${e[2]==='LIVE'?'on':'off'}">${e[2]}</div><button class="btn">VIEW</button></div>`).join('')}</div>`,
+ events:()=>`<div class="h1">EVENTS</div><p class="sub">Limited-time challenges.</p>
+   <div class="list">${[['Moonlit Swing','Double XP all weekend','ENDS 1D 4h','#9b6bd8'],['Ridge Rush','Fastest climb leaderboard','LIVE','#55c24a'],['Spore Storm','Rare drops in the mist','STARTS 3D','#3fa0e0']].map(e=>`<div class="line" style="padding:16px"><div class="sw" style="background:${e[3]}"></div><div style="flex:1"><div class="ttl">${e[0]}</div><div style="color:var(--ink-soft);font-size:15px">${e[1]}</div></div><div class="pill ${e[2]==='LIVE'?'on':'off'}">${e[2]}</div><button class="btn">VIEW</button></div>`).join('')}</div>`,
 
- give:()=>`<div class="h1">Giveaways</div><p class="sub">Enter for free rewards.</p>
-   <div class="grid3">${[['Legendary Crate','1,204 entered','4h left','var(--amber-dk)'],['500 Amber','882 entered','1D left','var(--moss-dk)'],['Mystery Skin','2,019 entered','12h left','#7d4fb0']].map(g=>`<div class="card" style="text-align:center;box-shadow:0 2px 0 rgba(255,255,255,.3) inset,0 -5px 10px rgba(40,36,30,.4) inset,0 0 0 2px ${g[3]},0 4px 8px rgba(0,0,0,.2)"><div style="font-size:42px;margin-bottom:6px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))">🎁</div><div class="ttl" style="color:var(--parch);text-shadow:0 1px 1px rgba(0,0,0,.4)">${g[0]}</div><div style="color:var(--parch);font-weight:600;font-size:11px;margin:4px 0;opacity:.85">${g[1]} · ${g[2]}</div><button class="btn amber" style="width:100%;justify-content:center;margin-top:8px" onclick="this.textContent='✓ ENTERED';this.disabled=true;click_()">ENTER</button></div>`).join('')}</div>`,
+ give:()=>`<div class="h1">GIVEAWAYS</div><p class="sub">Enter for free rewards.</p>
+   <div class="grid3">${[['Legendary Crate','1,204 entered','4h left','var(--amber)'],['500 Amber','882 entered','1D left','var(--moss)'],['Mystery Skin','2,019 entered','12h left','var(--purple)']].map(g=>`<div class="card" style="text-align:center;border-color:${g[3]}"><div style="font-size:40px;margin-bottom:6px">🎁</div><div class="ttl">${g[0]}</div><div style="color:var(--ink-soft);font-size:14px;margin:4px 0">${g[1]} · ${g[2]}</div><button class="btn amber" style="width:100%;margin-top:8px" onclick="this.textContent='ENTERED';this.disabled=true;click_()">ENTER</button></div>`).join('')}</div>`,
 
- friends:()=>`<div class="h1">Friends <span class="pill on" style="font-size:12px">14 ONLINE</span></div><p class="sub">Your climbers.</p>
-   <div class="list">${friends.map(f=>`<div class="line"><div class="sw" style="background:radial-gradient(circle at 35% 30%,#fff6,${f[1]})"></div><div style="flex:1"><div class="ttl">${f[0]}</div><div style="display:flex;align-items:center;gap:6px;color:var(--ink-soft);font-weight:600;font-size:12px"><span class="status-dot ${f[3]}"></span>${f[2]}</div></div>${f[4]?`<button class="btn primary" onclick="fakeJoin(this)">${f[4]}</button>`:''}<button class="btn">⋯</button></div>`).join('')}</div>`,
+ friends:()=>`<div class="h1">FRIENDS <span class="pill on">14 ONLINE</span></div><p class="sub">Your climbers.</p>
+   <div class="list">${friends.map(f=>`<div class="line"><div class="sw" style="background:${f[1]}"></div><div style="flex:1"><div class="ttl">${f[0]}</div><div style="display:flex;align-items:center;gap:6px;color:var(--ink-soft);font-size:14px"><span class="status-dot ${f[3]}"></span>${f[2]}</div></div>${f[4]?`<button class="btn primary" onclick="fakeJoin(this)">${f[4]}</button>`:''}<button class="btn">···</button></div>`).join('')}</div>`,
 
- profile:()=>`<div class="h1">Player Profile</div><p class="sub">CLIMBER_041 · #A1B2-7F3C</p>
+ profile:()=>`<div class="h1">PLAYER PROFILE</div><p class="sub">CLIMBER_041 · #A1B2-7F3C</p>
    <div class="row">
-     <div class="card glow" style="width:230px;display:grid;place-items:center;padding:24px"><div style="width:120px;height:140px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#8ed36a,var(--moss-dk));display:grid;place-items:center;font-size:58px;border:3px solid #35611d;box-shadow:0 6px 12px rgba(0,0,0,.3)">🦍</div><div class="pill off" style="margin-top:12px">⟲ DRAG TO ROTATE</div></div>
+     <div class="card glow" style="width:220px;display:grid;place-items:center;padding:24px"><div style="width:120px;height:140px;border-radius:10px;background:var(--moss-dk);display:grid;place-items:center;font-size:56px;border:3px solid var(--edge)">🦍</div><div class="pill off" style="margin-top:12px">DRAG TO ROTATE</div></div>
      <div style="flex:1;min-width:240px">
-       ${card('Stats','<div class="list" style="gap:8px;margin-top:6px">'+[['Level','39'],['Total XP','48,210'],['Playtime','42h 10m'],['SAP','3,510'],['Amber','128'],['Joined','Aug 2026']].map(s=>`<div style="display:flex;justify-content:space-between;color:var(--parch)"><span style="opacity:.8;font-weight:600">${s[0]}</span><b style="font-family:var(--round)">${s[1]}</b></div>`).join('')+'</div>')}
-       <div class="row" style="margin-top:14px"><button class="btn primary" onclick="go('settings')">CUSTOMIZE</button><button class="btn sky" onclick="go('friends')">FRIENDS</button><button class="btn">EDIT PROFILE</button></div>
+       ${card('Stats','<div class="list" style="gap:8px;margin-top:8px">'+[['Level','39'],['Total XP','48,210'],['Playtime','42h 10m'],['SAP','3,510'],['Amber','128'],['Joined','Aug 2026']].map(s=>`<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--ink-soft);font-size:17px">${s[0]}</span><b style="font-family:var(--disp);font-size:11px;color:#fff">${s[1]}</b></div>`).join('')+'</div>')}
+       <div class="row" style="margin-top:14px"><button class="btn primary" onclick="go('settings')">CUSTOMIZE</button><button class="btn sky" onclick="go('friends')">FRIENDS</button><button class="btn">EDIT</button></div>
      </div>
    </div>`,
 
  mod:()=>{const roster=[['Mossfoot','RANGER','sgreen'],['Vinewhip','PLAYER','sgreen'],['Barkbite','PLAYER','sgreen'],['Sapling','PLAYER','samber'],['Leaflord','PLAYER','sgreen'],['Thorny','FLAGGED','samber'],['Ridgerunner','PLAYER','sgreen']];
-   return `<div class="h1">Ranger Tools <span class="pill on" style="font-size:12px">🛡 MODERATOR</span></div>
+   return `<div class="h1">RANGER TOOLS <span class="pill on">MOD</span></div>
    <p class="sub">Visible to <b>Rangers</b> only. Every action is a <b>request</b> — the server checks your role and carries it out. The client can't kick or ban on its own.</p>
    <div class="row">
-     <div class="card" style="flex:1;min-width:230px"><div class="lbl" style="margin-bottom:10px">Room Tools</div>
+     <div class="card" style="flex:1;min-width:230px"><div class="lbl" style="margin-bottom:12px">Room Tools</div>
        ${[['Freeze tag',0],['Slow mode',0],['Lock joins',0]].map(t=>`<div class="line" style="margin-bottom:8px"><div class="ttl" style="flex:1">${t[0]}</div><div class="toggle ${t[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}
-       <div class="row" style="margin-top:10px"><button class="btn" style="flex:1;justify-content:center" onclick="modAct('Unequip props for')">UNEQUIP PROPS</button></div>
-       <div class="row" style="margin-top:8px"><button class="btn" style="flex:1;justify-content:center" onclick="modAct('Reset round in')">RESET ROUND</button></div>
+       <button class="btn" style="width:100%;margin-top:10px" onclick="modAct('Unequip props for')">UNEQUIP PROPS</button>
+       <button class="btn" style="width:100%;margin-top:8px" onclick="modAct('Reset round in')">RESET ROUND</button>
      </div>
-     <div class="card" style="flex:1.25;min-width:270px"><div class="lbl" style="margin-bottom:10px">Players · ${roster.length} in ridge</div>
-       <div class="list" style="gap:7px;max-height:232px;overflow:auto">${roster.map(p=>`<div class="line modrow" style="padding:9px 12px" data-nm="${p[0]}" onclick="modPick(this)"><span class="status-dot ${p[2]}"></span><div class="ttl" style="flex:1">${p[0]}</div><span class="pill ${p[1]==='FLAGGED'?'off':'off'}" style="font-size:10px">${p[1]}</span></div>`).join('')}</div>
-       <div class="row" style="margin-top:12px"><button class="btn sky" style="flex:1;justify-content:center" onclick="modAct('Mute')">MUTE</button><button class="btn amber" style="flex:1;justify-content:center" onclick="modAct('Kick')">KICK</button><button class="btn rose" style="flex:1;justify-content:center" onclick="modAct('Ban')">BAN</button></div>
-       <div id="modbar" style="margin-top:12px;font-family:var(--round);font-weight:700;color:var(--ink-soft);font-size:13px;min-height:18px">Select a player to act on.</div>
+     <div class="card" style="flex:1.25;min-width:270px"><div class="lbl" style="margin-bottom:12px">Players · ${roster.length} in ridge</div>
+       <div class="list" style="gap:7px;max-height:232px;overflow:auto">${roster.map(p=>`<div class="line modrow" style="padding:9px 12px" data-nm="${p[0]}" onclick="modPick(this)"><span class="status-dot ${p[2]}"></span><div class="ttl" style="flex:1">${p[0]}</div><span class="pill off">${p[1]}</span></div>`).join('')}</div>
+       <div class="row" style="margin-top:12px"><button class="btn sky" style="flex:1" onclick="modAct('Mute')">MUTE</button><button class="btn amber" style="flex:1" onclick="modAct('Kick')">KICK</button><button class="btn rose" style="flex:1" onclick="modAct('Ban')">BAN</button></div>
+       <div id="modbar" style="margin-top:12px;font-family:var(--font);color:var(--ink-soft);font-size:16px;min-height:18px">Select a player to act on.</div>
      </div>
    </div>`},
 
- settings:()=>`<div class="h1">Settings</div><p class="sub">Audio · comfort · controls.</p>
+ settings:()=>`<div class="h1">SETTINGS</div><p class="sub">Audio · comfort · controls.</p>
    <div class="row">
-     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:10px">Audio</div>
-       ${['Master 80','Music 60','SFX 90','Voice 75'].map(s=>{const[n,v]=s.split(' ');return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--parch);font-size:13px;margin-bottom:6px"><span>${n}</span><b>${v}%</b></div><div class="slider" onclick="click_()"><b style="width:${v}%"></b><i style="left:${v}%"></i></div></div>`}).join('')}
+     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:12px">Audio</div>
+       ${['Master 80','Music 60','SFX 90','Voice 75'].map(s=>{const[n,v]=s.split(' ');return `<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;color:#fff;font-size:17px;margin-bottom:6px"><span>${n}</span><b style="font-family:var(--disp);font-size:10px">${v}%</b></div><div class="slider" onclick="click_()"><b style="width:${v}%"></b><i style="left:${v}%"></i></div></div>`}).join('')}
      </div>
-     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:10px">VR Comfort</div>
-       ${[['Movement','TELEPORT / SMOOTH'],['Turning','SNAP / SMOOTH']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--parch)"><span style="font-weight:700">${x[0]}</span><span style="font-weight:700;color:var(--gold);font-size:12px">${x[1]}</span></div>`).join('')}
+     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:12px">VR Comfort</div>
+       ${[['Movement','TELEPORT / SMOOTH'],['Turning','SNAP / SMOOTH']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:17px;color:#fff">${x[0]}</span><span style="font-family:var(--disp);color:var(--gold);font-size:8px">${x[1]}</span></div>`).join('')}
        ${[['Vignette',1],['Seated Mode',0],['Haptics',1]].map(t=>`<div class="line" style="margin-bottom:8px"><div class="ttl" style="flex:1">${t[0]}</div><div class="toggle ${t[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}
      </div>
    </div>`,
 
- news:()=>`<div class="h1">News & Updates</div><p class="sub">Latest from the canopy.</p>
-   <div class="list">${[['0.1.0 — Launch','New arm-swing locomotion, Canopy Ridge map, and the fist-bump friend system.','NEW'],['Season 1 — Overgrowth','Season pass live with 50 tiers of leafy loot.','1D'],['Hotfix','Fixed wall-climb slip near steep angles.','3D']].map(n=>`<div class="line" style="padding:16px"><div style="flex:1"><div class="ttl" style="font-size:16px;color:var(--moss-dk)">${n[0]}</div><div style="color:var(--ink-soft);font-weight:600;font-size:13px;margin-top:3px">${n[1]}</div></div><div class="pill ${n[2]==='NEW'?'on':'off'}">${n[2]}</div></div>`).join('')}</div>`,
+ news:()=>`<div class="h1">NEWS</div><p class="sub">Latest from the canopy.</p>
+   <div class="list">${[['0.1.0 — Launch','New arm-swing locomotion, Canopy Ridge map, and the fist-bump friend system.','NEW'],['Season 1 — Overgrowth','Season pass live with 50 tiers of leafy loot.','1D'],['Hotfix','Fixed wall-climb slip near steep angles.','3D']].map(n=>`<div class="line" style="padding:16px"><div style="flex:1"><div class="ttl" style="color:var(--moss)">${n[0]}</div><div style="color:var(--ink-soft);font-size:15px;margin-top:3px">${n[1]}</div></div><div class="pill ${n[2]==='NEW'?'on':'off'}">${n[2]}</div></div>`).join('')}</div>`,
 };
 
 /* -------- shell logic -------- */
 let actx;
-function click_(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=180;g.gain.value=.05;o.connect(g).connect(actx.destination);o.start();o.frequency.exponentialRampToValueAtTime(90,actx.currentTime+.09);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.11);o.stop(actx.currentTime+.12);}catch(e){}}
+function click_(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=160;g.gain.value=.05;o.connect(g).connect(actx.destination);o.start();o.frequency.setValueAtTime(110,actx.currentTime+.05);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.09);o.stop(actx.currentTime+.1);}catch(e){}}
 const nav=document.getElementById('nav'), view=document.getElementById('view'), sh=document.getElementById('sh');
 nav.innerHTML=NAV.map(n=>n.g?`<div class="grp">${n.g}</div>`:`<div class="nitem" data-id="${n.id}" onclick="go('${n.id}')">${svg(n.ic)}<span class="lab">${n.lab}</span>${n.cnt?`<span class="cnt">${n.cnt}</span>`:''}</div>`).join('');
 let cur='';
@@ -410,11 +335,11 @@ function go(id){ if(id===cur)return; cur=id; click_(); if(id==='mod')modSel=null
   sh.classList.remove('hidden');
   setTimeout(()=>{ view.innerHTML=`<div class="view">${VIEWS[id]()}</div>`; sh.classList.add('hidden');
     requestAnimationFrame(()=>document.querySelectorAll('.bar>i').forEach(b=>{const w=b.style.width;b.style.width='0';requestAnimationFrame(()=>b.style.width=w)}));
-  }, 150+Math.random()*120);
+  }, 130+Math.random()*110);
 }
 let modSel=null;
 function modPick(el){document.querySelectorAll('.modrow').forEach(r=>r.classList.remove('sel'));el.classList.add('sel');modSel=el.dataset.nm;click_();const b=document.getElementById('modbar');if(b)b.textContent='Selected: '+modSel;}
-function modAct(a){click_();const b=document.getElementById('modbar');if(!b)return;if(!modSel){b.textContent='Select a player first.';return;}b.innerHTML='⏳ '+a+' '+modSel+' — request sent, awaiting server confirmation…';}
-function fakeJoin(btn){const t=btn.textContent;btn.textContent='CONNECTING…';btn.disabled=true;click_();setTimeout(()=>{btn.textContent='✓ JOINED';setTimeout(()=>{btn.textContent=t;btn.disabled=false;},1200)},1100)}
+function modAct(a){click_();const b=document.getElementById('modbar');if(!b)return;if(!modSel){b.textContent='Select a player first.';return;}b.textContent='> '+a+' '+modSel+' — request sent, awaiting server confirmation...';}
+function fakeJoin(btn){const t=btn.textContent;btn.textContent='CONNECTING';btn.disabled=true;click_();setTimeout(()=>{btn.textContent='JOINED';setTimeout(()=>{btn.textContent=t;btn.disabled=false;},1200)},1100)}
 go('home');
 </script>
