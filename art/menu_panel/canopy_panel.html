@@ -212,7 +212,7 @@ const NAV = [
  {id:'friends',ic:I.friends,lab:'Friends',cnt:2},
  {id:'profile',ic:I.profile,lab:'Profile'},
  {g:'MODERATION'},
- {id:'mod',ic:I.mod,lab:'Ranger Tools'},
+ {id:'mod',ic:I.mod,lab:'Moderator'},
  {g:'SYSTEM'},
  {id:'settings',ic:I.settings,lab:'Settings'},
  {id:'news',ic:I.news,lab:'News'},
@@ -293,9 +293,9 @@ const VIEWS = {
      </div>
    </div>`,
 
- mod:()=>{const roster=[['Mossfoot','RANGER','sgreen'],['Vinewhip','PLAYER','sgreen'],['Barkbite','PLAYER','sgreen'],['Sapling','PLAYER','samber'],['Leaflord','PLAYER','sgreen'],['Thorny','FLAGGED','samber'],['Ridgerunner','PLAYER','sgreen']];
-   return `<div class="h1">RANGER TOOLS <span class="pill on">MOD</span></div>
-   <p class="sub">Visible to <b>Rangers</b> only. Every action is a <b>request</b> — the server checks your role and carries it out. The client can't kick or ban on its own.</p>
+ mod:()=>{const roster=[['Mossfoot','MOD','sgreen'],['Vinewhip','PLAYER','sgreen'],['Barkbite','PLAYER','sgreen'],['Sapling','PLAYER','samber'],['Leaflord','PLAYER','sgreen'],['Thorny','FLAGGED','samber'],['Ridgerunner','PLAYER','sgreen']];
+   return `<div class="h1">MODERATOR <span class="pill on">MOD</span></div>
+   <p class="sub">Visible to <b>Moderators</b> only. Every action is a <b>request</b> — the server checks your role and carries it out. The client can't kick or ban on its own.</p>
    <div class="row">
      <div class="card" style="flex:1;min-width:230px"><div class="lbl" style="margin-bottom:12px">Room Tools</div>
        ${[['Freeze tag',0],['Slow mode',0],['Lock joins',0]].map(t=>`<div class="line" style="margin-bottom:8px"><div class="ttl" style="flex:1">${t[0]}</div><div class="toggle ${t[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}
