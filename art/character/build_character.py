@@ -73,14 +73,14 @@ def chain(a,b,r0,r1,n):
     for i in range(n): t=i/(n-1); ball(a.lerp(b,t), r0+(r1-r0)*t)
 
 ellip((0,0.05,1.52),0.9,0.46,0.44,0.44)          # head (not oversized)
-ball((0,0.27,1.47),0.23)                          # muzzle
+ball((0,0.18,1.46),0.14)                          # subtle muzzle (flat face)
 ball((0,0.02,1.18),0.32)                          # neck
 ellip((0,0,0.86),0.9,0.54,0.44,0.42)              # SMALL rounded torso
 ball((0,0,0.60),0.42); ball((0,0,0.42),0.32)      # short rounded bottom (floats)
 ball((-0.50,0,1.14),0.30); ball((0.50,0,1.14),0.30)                   # shoulders
 for s in (-1,1):                                  # long, thick, ~horizontal arms
     chain((s*0.52,0.02,1.13),(s*1.42,0.02,1.12),0.25,0.22,6)
-    chain((s*1.42,0.02,1.12),(s*2.00,0.03,1.10),0.22,0.16,5)
+    chain((s*1.42,0.02,1.12),(s*2.00,0.03,1.10),0.22,0.18,5)
 
 bpy.context.view_layer.objects.active=body; body.select_set(True)
 bpy.ops.object.convert(target='MESH'); body=bpy.context.active_object
@@ -103,16 +103,18 @@ for s in (-1,1):
 belly=ellipsoid("Belly",(0,0.30,0.72),0.27,0.13,0.29); setmat(belly,BELLYM)
 belly.modifiers.new('s','SUBSURF').levels=1
 # grey face mask — smaller/centered so blue fur frames forehead + cheeks
-patch=ellipsoid("FaceMask",(0,0.42,1.45),0.24,0.12,0.30); setmat(patch,FACEM)
+patch=ellipsoid("FaceMask",(0,0.38,1.49),0.25,0.09,0.32); setmat(patch,FACEM)
 patch.modifiers.new('s','SUBSURF').levels=1
 # big black eyes + highlight
 for s in (-1,1):
-    e=ellipsoid("Eye",(s*0.155,0.49,1.52),0.125,0.09,0.145); setmat(e,EYE)
-    uvsphere("Hi",(s*0.13,0.57,1.585),0.026).data.materials.append(HILITE)
+    e=ellipsoid("Eye",(s*0.135,0.46,1.54),0.105,0.055,0.135); setmat(e,EYE)   # flat oval, set in
+    uvsphere("Hi",(s*0.115,0.50,1.585),0.022).data.materials.append(HILITE)
+nose=ellipsoid("Nose",(0,0.47,1.46),0.055,0.05,0.05); setmat(nose,FACEM)
+nose.modifiers.new("s","SUBSURF").levels=1
 # nostrils + mouth
 for s in (-1,1):
-    ellipsoid("Nostril",(s*0.05,0.56,1.39),0.022,0.02,0.028).data.materials.append(NOSE)
-ellipsoid("Mouth",(0,0.55,1.31),0.10,0.04,0.032).data.materials.append(NOSE)
+    ellipsoid("Nostril",(s*0.03,0.49,1.44),0.015,0.014,0.02).data.materials.append(NOSE)
+ellipsoid("Mouth",(0,0.47,1.37),0.085,0.03,0.024).data.materials.append(NOSE)
 
 # small tapered 3-finger hands (blue felt)
 def make_hand(side):

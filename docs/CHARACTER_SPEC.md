@@ -6,6 +6,7 @@ and designs follow this form.
 - Rounded ape body, tapering to a rounded bottom that **floats** above the ground
   during locomotion (there is **no walking** — movement is hand/arm-swing).
 - **No legs, no feet.** Never add legs/feet to the player model.
+- Face is FLAT: a flat grey monkey face with big black OVAL eyes set into it (not bulging spheres), a small grey nose + nostrils, and a mouth. Keep the muzzle flat, not a protruding snout.
 - Large head with **big, expressive dark eyes** (glossy, with highlights), a cream
   muzzle/face patch, small nostrils, a simple mouth, and small ears flush to the head.
 - **Long arms** ending in **large paddle mitt hands with exactly THREE (3) fingers** (the hands are how you climb/move). Never 4 or 5.
