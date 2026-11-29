@@ -1,0 +1,303 @@
+<title>Canopy Terminal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Canopy field terminal — deliberately dark, single-theme neon game UI.
+   Layout: device shell > top bar + nav rail + content stage + status bar. */
+:root{
+  --bg:#070a09; --shell:#0e1512; --panel:#121a16; --panel2:#172019; --well:#0b100d;
+  --line:#28382e; --line2:#35493c;
+  --green:#6cf09a; --green-dk:#2f7d52; --green-glow:rgba(108,240,154,.5);
+  --amber:#ffb347; --blue:#6db0ff; --purple:#b78bff; --pink:#ff86b0; --red:#ff7a66;
+  --text:#ddeee4; --muted:#7f9a8b; --muted2:#5c7265;
+  --rad:18px; color-scheme:dark;
+  --font:"Inter",system-ui,sans-serif; --disp:"Space Grotesk",system-ui,sans-serif; --mono:"JetBrains Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:
+  radial-gradient(1200px 700px at 20% -10%, #0c231a 0%, transparent 55%),
+  radial-gradient(1000px 800px at 110% 120%, #10231f 0%, transparent 50%),
+  var(--bg);
+  color:var(--text);font-family:var(--font);min-height:100%;
+  padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:1120px;margin:auto}
+
+/* device shell */
+.shell{position:relative;border-radius:calc(var(--rad) + 8px);background:
+  linear-gradient(180deg,#141d18,#0d1310);
+  border:1px solid var(--line2);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 40px 80px -30px #000, 0 0 0 1px #000;
+  padding:14px}
+.shell::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 70px -10px var(--green-glow) inset;opacity:.25}
+.screen{position:relative;border-radius:var(--rad);background:
+  linear-gradient(180deg,#0c120f,#0a0e0c);
+  border:1px solid var(--line);overflow:hidden;
+  box-shadow:0 0 0 1px #000 inset}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.05;
+  background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(108,240,154,.06),transparent)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;letter-spacing:.06em}
+.brand .dot{width:12px;height:12px;border-radius:4px;background:var(--green);box-shadow:0 0 12px var(--green-glow)}
+.brand b{font-size:19px}.brand span{color:var(--muted);font-size:11px;letter-spacing:.22em}
+.spacer{flex:1}
+.chip{display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:12px;background:var(--panel);
+  border:1px solid var(--line);font-family:var(--mono);font-size:13px;font-weight:700}
+.chip .ic{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;font-size:12px}
+.chip.sap .ic{color:var(--amber);background:rgba(255,179,71,.14);border:1px solid rgba(255,179,71,.4)}
+.chip.amb .ic{color:var(--green);background:rgba(108,240,154,.14);border:1px solid rgba(108,240,154,.4)}
+.chip.sap b{color:var(--amber)} .chip.amb b{color:var(--green)}
+.avatar{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.avatar .face{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,#3fa06a,#246b43);display:grid;place-items:center;color:#071;box-shadow:0 0 0 2px #0a120d}
+.avatar .nm{font-weight:700;font-size:13px;line-height:1.1}
+.avatar .lv{color:var(--amber);font-family:var(--mono);font-size:10px;font-weight:700}
+
+/* body grid */
+.body{display:grid;grid-template-columns:230px 1fr;min-height:560px}
+.nav{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:3px;
+  background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
+.nav .grp{color:var(--muted2);font-size:10px;letter-spacing:.2em;font-weight:600;margin:10px 8px 4px}
+.nitem{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;cursor:pointer;
+  color:var(--muted);font-weight:600;font-size:14px;border:1px solid transparent;
+  transition:background .18s,color .18s,transform .12s,border-color .18s;position:relative}
+.nitem svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9}
+.nitem .lab{flex:1}
+.nitem .cnt{font-family:var(--mono);font-size:11px;color:#071;background:var(--amber);border-radius:999px;padding:1px 7px;font-weight:700}
+.nitem:hover{background:var(--panel);color:var(--text);transform:translateX(2px)}
+.nitem.on{background:linear-gradient(90deg,rgba(108,240,154,.16),rgba(108,240,154,.03));
+  color:var(--green);border-color:rgba(108,240,154,.35);box-shadow:0 0 22px -8px var(--green-glow)}
+.nitem.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--green);box-shadow:0 0 10px var(--green-glow)}
+
+/* content stage */
+.stage{position:relative;padding:22px 24px;overflow:hidden}
+.view{animation:rise .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}}
+.h1{font-family:var(--disp);font-weight:700;font-size:26px;letter-spacing:.01em;margin:0 0 2px;display:flex;align-items:center;gap:10px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:16px;position:relative}
+.card.glow{box-shadow:0 0 30px -16px var(--green-glow)}
+.lbl{color:var(--muted);font-size:11px;letter-spacing:.16em;font-weight:600;text-transform:uppercase}
+.mono{font-family:var(--mono)}
+.bignum{font-family:var(--disp);font-weight:700;font-size:28px}
+.bar{height:12px;border-radius:999px;background:var(--well);border:1px solid var(--line);overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#39d884,#6cf09a);box-shadow:0 0 14px var(--green-glow);transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.btn{font-family:var(--font);font-weight:600;font-size:14px;color:var(--text);background:var(--panel);
+  border:1px solid var(--line2);border-radius:11px;padding:11px 16px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--green);color:var(--green);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(180deg,rgba(108,240,154,.22),rgba(108,240,154,.08));border-color:rgba(108,240,154,.5);color:var(--green);box-shadow:0 0 24px -10px var(--green-glow)}
+.btn.primary:hover{background:linear-gradient(180deg,rgba(108,240,154,.3),rgba(108,240,154,.12))}
+.btn.ghost{background:transparent}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid}
+.pill.on{color:var(--green);border-color:rgba(108,240,154,.4);background:rgba(108,240,154,.1)}
+.pill.off{color:var(--muted);border-color:var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.list{display:flex;flex-direction:column;gap:10px}
+.line{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.sw{width:42px;height:42px;border-radius:11px;flex:none;box-shadow:0 0 0 2px #0a120d}
+.status-dot{width:9px;height:9px;border-radius:50%}
+.sgreen{background:var(--green);box-shadow:0 0 8px var(--green-glow)} .samber{background:var(--amber)} .sgrey{background:var(--muted2)}
+.toggle{width:46px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--well);position:relative;cursor:pointer;transition:.2s;flex:none}
+.toggle i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:.2s}
+.toggle.on{background:rgba(108,240,154,.25);border-color:var(--green)} .toggle.on i{left:22px;background:var(--green);box-shadow:0 0 10px var(--green-glow)}
+.slider{height:10px;border-radius:999px;background:var(--well);border:1px solid var(--line);position:relative;cursor:pointer;flex:1}
+.slider>i{position:absolute;top:-5px;width:18px;height:18px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green-glow);transform:translateX(-9px)}
+.slider>b{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#39d884,#6cf09a)}
+.rar{border-radius:14px;padding:12px;border:2px solid;background:#0b0f0d;position:relative;overflow:hidden;cursor:pointer;transition:.15s}
+.rar:hover{transform:translateY(-3px)}
+.rar .thumb{height:92px;display:grid;place-items:center;margin-bottom:8px}
+.rar .nm{font-weight:600;font-size:13px;text-align:center}
+.rar .tag{text-align:center;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;margin-top:6px;border-radius:7px;padding:3px}
+.rar .price{text-align:center;font-family:var(--mono);font-size:13px;font-weight:700;margin-top:6px}
+.tier{display:flex;flex-direction:column;gap:8px;min-width:120px}
+.tier .node{height:36px;border-radius:10px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;border:1px solid var(--line)}
+.rewardbox{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:var(--panel);min-width:120px}
+.locked{opacity:.5}
+.bottom{display:flex;align-items:center;gap:14px;padding:11px 18px;border-top:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+.shimmer{position:absolute;inset:0;display:grid;place-items:center;background:#0a0e0c;z-index:5}
+.shimmer .sp{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}::-webkit-scrollbar-track{background:transparent}
+.stage{max-height:70vh;overflow:auto}
+
+@media(max-width:720px){
+  .body{grid-template-columns:1fr}
+  .nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}
+  .nav .grp{display:none}.nitem{white-space:nowrap}.nitem .lab{display:none}.nitem{padding:10px}
+  .chip .txt,.avatar .meta{display:none}
+  .grid3{grid-template-columns:1fr 1fr}
+  .stage{max-height:none}
+}
+</style>
+
+<div class="wrap">
+ <div class="shell">
+  <div class="screen">
+   <div class="top">
+     <div class="brand"><span class="dot"></span><div><b>CANOPY</b><br><span>FIELD TERMINAL</span></div></div>
+     <div class="spacer"></div>
+     <div class="chip sap"><span class="ic">◈</span><b>3,510</b><span class="txt" style="color:var(--muted);font-weight:500">SAP</span></div>
+     <div class="chip amb"><span class="ic">◆</span><b>128</b><span class="txt" style="color:var(--muted);font-weight:500">AMBER</span></div>
+     <div class="avatar"><div class="face">▲</div><div class="meta"><div class="nm">CLIMBER_041</div><div class="lv">LVL 39 · CANOPY SCOUT</div></div></div>
+   </div>
+   <div class="body">
+     <nav class="nav" id="nav"></nav>
+     <section class="stage"><div id="view"></div><div class="shimmer hidden" id="sh"><div class="sp"></div></div></section>
+   </div>
+   <div class="bottom"><span class="status-dot sgreen"></span>LINK OK<span class="spacer" style="flex:1"></span>PING 42ms · NA-WEST · 11/16 IN RIDGE · BUILD 0.1.0</div>
+  </div>
+ </div>
+</div>
+
+<script>
+const I = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  join:'<path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v7H3V3h7"/>',
+  create:'<path d="M12 5v14M5 12h14"/>',
+  shop:'<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v11H3z"/><path d="M8 13h8"/>',
+  pass:'<path d="M12 2l2.5 6.5L21 9l-5 4 1.5 7L12 16l-5.5 4L8 13 3 9l6.5-.5z"/>',
+  events:'<path d="M4 5h16v16H4z"/><path d="M4 9h16M9 3v4M15 3v4"/>',
+  give:'<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 22V7M12 7S9 2 6.5 3.5 9 7 12 7m0 0s3-5 5.5-3.5S15 7 12 7"/>',
+  friends:'<circle cx="9" cy="8" r="3.2"/><path d="M3 21c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 11a3 3 0 100-6M21 21c0-2.6-1.3-4.6-3.3-5.6"/>',
+  profile:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c0-4 3.4-7 7.5-7s7.5 3 7.5 7"/>',
+  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 00-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 00-2.3-1.3L13.6 2h-3.2l-.4 2.2A7 7 0 007.7 5.5l-2.3-1-2 3.4 2 1.5A7 7 0 005.3 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 002.3 1.3l.4 2.2h3.2l.4-2.2a7 7 0 002.3-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',
+  news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+};
+const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+const RAR = {COMMON:'#6cf09a',RARE:'#6db0ff',EPIC:'#b78bff',LEGENDARY:'#ffb347'};
+const money = n => n.toLocaleString();
+
+/* -------- sections -------- */
+const NAV = [
+ {g:'PLAY'},
+ {id:'home',ic:I.home,lab:'Home'},
+ {id:'join',ic:I.join,lab:'Join Lobby'},
+ {id:'create',ic:I.create,lab:'Create Lobby'},
+ {g:'STORE'},
+ {id:'shop',ic:I.shop,lab:'Shop'},
+ {id:'pass',ic:I.pass,lab:'Game Passes'},
+ {id:'events',ic:I.events,lab:'Events'},
+ {id:'give',ic:I.give,lab:'Giveaways'},
+ {g:'SOCIAL'},
+ {id:'friends',ic:I.friends,lab:'Friends',cnt:2},
+ {id:'profile',ic:I.profile,lab:'Profile'},
+ {g:'SYSTEM'},
+ {id:'settings',ic:I.settings,lab:'Settings'},
+ {id:'news',ic:I.news,lab:'News'},
+];
+
+const climbs=[['Reach the Canopy Ridge','+150 XP · +50 SAP','0 / 1'],['Swing 500m without falling','+200 XP · +50 SAP','0 / 1'],['Fist-bump a new climber','+125 XP · +40 SAP','0 / 3']];
+const items=[['Leaf Crest','🍃','COMMON','EQUIPPED'],['Grip Gloves','🧤','RARE','350'],['Glider Wings','🪽','EPIC','800'],['Bark Goggles','🥽','COMMON','OWNED'],['Vine Scarf','🧣','COMMON','120'],['Spore Halo','💫','EPIC','900'],['Bug Antenna','🐛','RARE','300'],['Moss Cape','🍀','RARE','250'],['Ridge Crown','👑','LEGENDARY','60◆']];
+const friends=[['Mossfoot','#6cf09a','IN RIDGE','samber','JOIN'],['Vinewhip','#ffb347','ONLINE','sgreen','JOIN'],['Barkbite','#6db0ff','IN LOBBY','samber','JOIN'],['Sapling','#ff86b0','ONLINE','sgreen',''],['Leaflord','#9fd98a','AFK','samber',''],['Ridgerunner','#b78bff','OFFLINE 1h','sgrey','']];
+
+function card(label,inner,cls=''){return `<div class="card ${cls}"><div class="lbl">${label}</div>${inner}</div>`}
+
+const VIEWS = {
+ home:()=>`<div class="h1">Home</div><p class="sub">Welcome back, Climber. Season ends in <b class="mono" style="color:var(--amber)">06:12:44</b>.</p>
+   <div class="card glow" style="margin-bottom:14px">
+     <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="bignum" style="color:var(--green)">LEVEL 39</div><div class="mono" style="color:var(--muted)">1,476 / 3,900 XP</div></div>
+     <div class="bar" style="margin-top:12px"><i style="width:38%"></i></div>
+   </div>
+   <div class="grid3" style="margin-bottom:16px">
+     ${card('Season','<div class="bignum mono" style="color:var(--amber)">06:12:44</div><div style="color:var(--muted);font-size:12px">until rewards</div>')}
+     ${card('Party','<div class="bignum">11 / 16</div><div style="color:var(--muted);font-size:12px">in Canopy Ridge</div>')}
+     ${card('Best Height','<div class="bignum">1,204<span style="font-size:14px;color:var(--muted)"> m</span></div><div style="color:var(--muted);font-size:12px">personal best</div>')}
+   </div>
+   <div class="lbl" style="margin-bottom:8px">Daily Climbs · resets 16:57:13</div>
+   <div class="list">${climbs.map(c=>`<div class="line"><div style="flex:1"><div style="font-weight:600">${c[0]}</div><div class="mono" style="color:var(--muted);font-size:12px">${c[1]}</div></div><div class="pill off">${c[2]}</div></div>`).join('')}</div>`,
+
+ join:()=>`<div class="h1">Join Lobby</div><p class="sub">Enter a code or pick a public lobby.</p>
+   <div class="row" style="margin-bottom:18px;align-items:center">
+     <div class="mono" style="display:flex;gap:6px">${'7K2-9QX'.split('').map(c=>c==='-'?'<span style="align-self:center;color:var(--muted)">-</span>':`<span style="width:44px;height:52px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:9px;font-size:22px;font-weight:700;background:var(--well)">${c}</span>`).join('')}</div>
+     <button class="btn primary" style="height:52px;flex:1;justify-content:center" onclick="fakeJoin(this)">JOIN</button>
+   </div>
+   <div class="lbl" style="margin-bottom:8px">Public Lobbies</div>
+   <div class="list">${[['Canopy Ridge','7K2-9QX',11,16],['Swingers Club','J4M-2P0',6,8],['Chill Branch','QX9-7LT',16,16],['Night Climb','B2F-5RK',3,12]].map(l=>{const full=l[2]>=l[3];return `<div class="line"><div style="flex:1"><div style="font-weight:600">${l[0]}</div><div class="mono" style="color:var(--muted);font-size:12px">CODE ${l[1]} · <span style="color:var(--green)">◉ PUBLIC</span></div></div><div class="mono bignum" style="font-size:18px;color:${full?'var(--red)':'var(--text)'}">${l[2]}/${l[3]}</div><button class="btn ${full?'':'primary'}" ${full?'disabled style=opacity:.5':'onclick="fakeJoin(this)"'}>${full?'FULL':'JOIN'}</button></div>`}).join('')}</div>`,
+
+ create:()=>`<div class="h1">Create Lobby</div><p class="sub">Host your own ridge.</p>
+   <div class="lbl" style="margin-bottom:6px">Visibility</div>
+   <div class="line" style="padding:6px;margin-bottom:14px"><button class="btn primary" style="flex:1;justify-content:center">◉ PUBLIC</button><button class="btn ghost" style="flex:1;justify-content:center;color:var(--muted)">■ PRIVATE</button></div>
+   <div class="lbl" style="margin-bottom:6px">Lobby Name</div>
+   <div class="line" style="margin-bottom:14px"><input value="Canopy Ridge" style="flex:1;background:transparent;border:0;color:var(--text);font:600 16px var(--font);outline:none"></div>
+   <div class="row" style="margin-bottom:16px">
+     ${card('Player Limit','<div style="display:flex;align-items:center;gap:14px;margin-top:6px"><button class="btn" style="width:42px;justify-content:center">–</button><div class="bignum">16</div><button class="btn" style="width:42px;justify-content:center">+</button></div>')}
+     <div class="card" style="flex:1"><div class="lbl">Code</div><div class="bignum mono" style="color:var(--amber)">7K2-9QX</div></div>
+   </div>
+   <div class="lbl" style="margin-bottom:8px">Host Settings</div>
+   <div class="list" style="margin-bottom:16px">${[['Allow friends to join',1],['Join in progress',1],['Voice chat',1],['Spectators',0]].map(s=>`<div class="line"><div style="flex:1;font-weight:600">${s[0]}</div><div class="toggle ${s[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}</div>
+   <button class="btn primary" style="width:100%;justify-content:center;height:50px">CREATE LOBBY</button>`,
+
+ shop:()=>`<div class="h1">Shop</div><p class="sub">Featured cosmetics · rarity framed.</p>
+   <div class="grid3">${items.map(it=>{const c=RAR[it[2]];const owned=it[3]==='OWNED'||it[3]==='EQUIPPED';return `<div class="rar" style="border-color:${c};box-shadow:0 0 26px -14px ${c}" onclick="click_()">
+     <div class="thumb" style="font-size:46px;filter:drop-shadow(0 0 14px ${c}88)">${it[1]}</div>
+     <div class="nm">${it[0]}</div>
+     <div class="tag" style="color:${c};background:${c}1a;border:1px solid ${c}55">${it[2]}</div>
+     <div class="price" style="color:${owned?'var(--muted)':(it[3].includes('◆')?'var(--green)':'var(--amber)')}">${it[3]==='EQUIPPED'?'✓ EQUIPPED':owned?'OWNED':'◈ '+it[3]+(it[3].includes('◆')?'':' SAP')}</div></div>`}).join('')}</div>`,
+
+ pass:()=>{const tiers=[250,500,750,1000];const prem=[['Epic Crate','📦',1],['Epic Amethyst','🔮',2],['Item Upgrade','⬆️',4],['Epic Crate','📦',1]];const free=[['Item Upgrade','⬆️',2],['Common Crate','📦',1],['Random Item','🎲',6],['Rare Sapphire','💎',10]];
+   return `<div class="h1">Game Passes</div><p class="sub">Season Pass · <b class="mono" style="color:var(--amber)">325</b> progress · ends in 28D 22h.</p>
+   <div class="row" style="margin-bottom:16px"><button class="btn primary">★ BUY PASS</button><div class="card" style="flex:1;padding:12px"><div class="bar"><i style="width:32%"></i></div></div></div>
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+     ${prem.map((p,i)=>`<div class="rewardbox" style="border-color:rgba(255,179,71,.5)"><div style="font-size:30px">${p[1]}</div><div style="font-weight:600;font-size:12px">${p[0]}</div><div class="mono" style="color:var(--amber)">×${p[2]}</div></div>`).join('')}
+     ${tiers.map(t=>`<div style="text-align:center"><div style="width:48px;height:48px;margin:auto;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:700;border:2px solid ${t<=400?'var(--green)':'var(--line2)'};background:var(--well);color:${t<=400?'var(--green)':'var(--muted)'}">${t}</div></div>`).join('')}
+     ${free.map((p,i)=>`<div class="rewardbox ${i>0?'locked':''}"><div style="font-size:30px">${p[1]}</div><div style="font-weight:600;font-size:12px">${p[0]}</div><div class="mono" style="color:var(--muted)">×${p[2]}</div></div>`).join('')}
+   </div>`},
+
+ events:()=>`<div class="h1">Events</div><p class="sub">Limited-time challenges.</p>
+   <div class="list">${[['Moonlit Swing','Double XP all weekend','ENDS 1D 4h','var(--purple)'],['Ridge Rush','Fastest climb leaderboard','LIVE','var(--green)'],['Spore Storm','Rare drops in the mist','STARTS 3D','var(--blue)']].map(e=>`<div class="line" style="padding:16px"><div class="sw" style="background:${e[3]};box-shadow:0 0 18px -4px ${e[3]}"></div><div style="flex:1"><div style="font-weight:600;font-size:15px">${e[0]}</div><div style="color:var(--muted);font-size:13px">${e[1]}</div></div><div class="pill ${e[2]==='LIVE'?'on':'off'}">${e[2]}</div><button class="btn">VIEW</button></div>`).join('')}</div>`,
+
+ give:()=>`<div class="h1">Giveaways</div><p class="sub">Enter for free rewards.</p>
+   <div class="grid3">${[['Legendary Crate','1,204 entered','4h left','var(--amber)'],['500 Amber','882 entered','1D left','var(--green)'],['Mystery Skin','2,019 entered','12h left','var(--purple)']].map(g=>`<div class="card" style="text-align:center;border-color:${g[3]}55"><div style="font-size:40px;margin-bottom:6px">🎁</div><div style="font-weight:600">${g[0]}</div><div class="mono" style="color:var(--muted);font-size:11px;margin:4px 0">${g[1]} · ${g[2]}</div><button class="btn primary" style="width:100%;justify-content:center;margin-top:8px" onclick="this.textContent='✓ ENTERED';this.disabled=true;click_()">ENTER</button></div>`).join('')}</div>`,
+
+ friends:()=>`<div class="h1">Friends <span class="pill on" style="font-size:12px">14 ONLINE</span></div><p class="sub">Your climbers.</p>
+   <div class="list">${friends.map(f=>`<div class="line"><div class="sw" style="background:${f[1]}"></div><div style="flex:1"><div style="font-weight:600">${f[0]}</div><div style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px"><span class="status-dot ${f[3]}"></span>${f[2]}</div></div>${f[4]?`<button class="btn primary" onclick="fakeJoin(this)">${f[4]}</button>`:''}<button class="btn">⋯</button></div>`).join('')}</div>`,
+
+ profile:()=>`<div class="h1">Player Profile</div><p class="sub">CLIMBER_041 · #A1B2-7F3C</p>
+   <div class="row">
+     <div class="card glow" style="width:230px;display:grid;place-items:center;padding:24px"><div style="width:120px;height:140px;border-radius:16px;background:radial-gradient(circle at 50% 35%,#4bb878,#246b43);display:grid;place-items:center;font-size:54px;box-shadow:0 0 40px -10px var(--green-glow)">🦍</div><div class="pill on" style="margin-top:12px">⟲ DRAG TO ROTATE</div></div>
+     <div style="flex:1;min-width:240px">
+       ${card('Stats','<div class="list" style="gap:8px;margin-top:6px">'+[['Level','39'],['Total XP','48,210'],['Playtime','42h 10m'],['SAP','3,510'],['Amber','128'],['Joined','Aug 2026']].map(s=>`<div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">${s[0]}</span><b class="mono">${s[1]}</b></div>`).join('')+'</div>')}
+       <div class="row" style="margin-top:14px"><button class="btn primary" onclick="go('settings')">CUSTOMIZE</button><button class="btn" onclick="go('friends')">FRIENDS</button><button class="btn">EDIT PROFILE</button></div>
+     </div>
+   </div>`,
+
+ settings:()=>`<div class="h1">Settings</div><p class="sub">Audio · comfort · controls.</p>
+   <div class="row">
+     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:10px">Audio</div>
+       ${['Master 80','Music 60','SFX 90','Voice 75'].map(s=>{const[n,v]=s.split(' ');return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>${n}</span><b class="mono">${v}%</b></div><div class="slider" onclick="click_()"><b style="width:${v}%"></b><i style="left:${v}%"></i></div></div>`}).join('')}
+     </div>
+     <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:10px">VR Comfort</div>
+       ${[['Movement','TELEPORT / SMOOTH'],['Turning','SNAP / SMOOTH']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-weight:600">${x[0]}</span><span class="mono" style="color:var(--green);font-size:12px">${x[1]}</span></div>`).join('')}
+       ${[['Vignette',1],['Seated Mode',0],['Haptics',1]].map(t=>`<div class="line" style="margin-bottom:8px"><div style="flex:1;font-weight:600">${t[0]}</div><div class="toggle ${t[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}
+     </div>
+   </div>`,
+
+ news:()=>`<div class="h1">News & Updates</div><p class="sub">Latest from the canopy.</p>
+   <div class="list">${[['0.1.0 — Launch','New arm-swing locomotion, Canopy Ridge map, and the fist-bump friend system.','NEW'],['Season 1 — Overgrowth','Season pass live with 50 tiers of leafy loot.','1D'],['Hotfix','Fixed wall-climb slip near steep angles.','3D']].map(n=>`<div class="line" style="padding:16px"><div style="flex:1"><div style="font-weight:700;font-size:15px;color:var(--green)">${n[0]}</div><div style="color:var(--muted);font-size:13px;margin-top:3px">${n[1]}</div></div><div class="pill ${n[2]==='NEW'?'on':'off'}">${n[2]}</div></div>`).join('')}</div>`,
+};
+
+/* -------- shell logic -------- */
+let actx;
+function click_(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=320;g.gain.value=.04;o.connect(g).connect(actx.destination);o.start();o.frequency.exponentialRampToValueAtTime(180,actx.currentTime+.08);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.1);o.stop(actx.currentTime+.11);}catch(e){}}
+const nav=document.getElementById('nav'), view=document.getElementById('view'), sh=document.getElementById('sh');
+nav.innerHTML=NAV.map(n=>n.g?`<div class="grp">${n.g}</div>`:`<div class="nitem" data-id="${n.id}" onclick="go('${n.id}')">${svg(n.ic)}<span class="lab">${n.lab}</span>${n.cnt?`<span class="cnt">${n.cnt}</span>`:''}</div>`).join('');
+let cur='';
+function go(id){ if(id===cur)return; cur=id; click_();
+  document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
+  sh.classList.remove('hidden');
+  setTimeout(()=>{ view.innerHTML=`<div class="view">${VIEWS[id]()}</div>`; sh.classList.add('hidden');
+    requestAnimationFrame(()=>document.querySelectorAll('.bar>i').forEach(b=>{const w=b.style.width;b.style.width='0';requestAnimationFrame(()=>b.style.width=w)}));
+  }, 170+Math.random()*120);
+}
+function fakeJoin(btn){const t=btn.textContent;btn.textContent='CONNECTING…';btn.disabled=true;click_();setTimeout(()=>{btn.textContent='✓ JOINED';setTimeout(()=>{btn.textContent=t;btn.disabled=false;},1200)},1100)}
+go('home');
+</script>
