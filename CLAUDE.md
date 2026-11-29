@@ -6,6 +6,7 @@ Working rulebook for this project. Keep it short. Detailed procedures live in `.
 - An **original, multiplayer VR game** with Gorilla-Tag-style **hand-based locomotion** (arm-swing movement, climbing, momentum).
 - A fan game *inspired by* that genre. It is **not** FieldWorks, not Gorilla Tag, and not any other existing title.
 - Working codename: **Canopy** (provisional — see `docs/ROADMAP.md`).
+- Player avatar is a **legless stylized ape** (rounded body, big head/eyes, long arms, big hands, no legs — it floats). Spec: `docs/CHARACTER_SPEC.md`. Keep all player models legless.
 - Engine: **Unity** (OpenXR + XR Interaction Toolkit), target **standalone Meta Quest**.
 
 ## Non-negotiables
