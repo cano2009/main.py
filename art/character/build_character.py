@@ -72,15 +72,15 @@ def chain(a,b,r0,r1,n):
     a,b=Vector(a),Vector(b)
     for i in range(n): t=i/(n-1); ball(a.lerp(b,t), r0+(r1-r0)*t)
 
-ellip((0,0.05,1.56),0.9,0.50,0.46,0.46)          # head
-ball((0,0.28,1.50),0.24)                          # muzzle
-ball((0,0.02,1.22),0.34)                          # neck
-ellip((0,0,0.95),0.9,0.60,0.44,0.52)              # chest
-ball((0,0,0.64),0.46); ball((0,0,0.40),0.34); ball((0,0,0.22),0.24)   # torso -> floating base
-ball((-0.52,0,1.20),0.30); ball((0.52,0,1.20),0.30)                   # shoulders
+ellip((0,0.05,1.52),0.9,0.46,0.44,0.44)          # head (not oversized)
+ball((0,0.27,1.47),0.23)                          # muzzle
+ball((0,0.02,1.18),0.32)                          # neck
+ellip((0,0,0.86),0.9,0.54,0.44,0.42)              # SMALL rounded torso
+ball((0,0,0.60),0.42); ball((0,0,0.42),0.32)      # short rounded bottom (floats)
+ball((-0.50,0,1.14),0.30); ball((0.50,0,1.14),0.30)                   # shoulders
 for s in (-1,1):                                  # long, thick, ~horizontal arms
-    chain((s*0.54,0.02,1.18),(s*1.45,0.02,1.17),0.25,0.22,6)
-    chain((s*1.45,0.02,1.17),(s*2.02,0.03,1.15),0.22,0.16,5)
+    chain((s*0.52,0.02,1.13),(s*1.42,0.02,1.12),0.25,0.22,6)
+    chain((s*1.42,0.02,1.12),(s*2.00,0.03,1.10),0.22,0.16,5)
 
 bpy.context.view_layer.objects.active=body; body.select_set(True)
 bpy.ops.object.convert(target='MESH'); body=bpy.context.active_object
@@ -97,26 +97,26 @@ def ellipsoid(name,loc,sx,sy,sz,rot=(0,0,0)):
 
 # ears (flush, blue)
 for s in (-1,1):
-    ear=ellipsoid("Ear",(s*0.355,0.04,1.56),0.10,0.08,0.13); setmat(ear,FUR)
+    ear=ellipsoid("Ear",(s*0.34,0.04,1.52),0.09,0.08,0.12); setmat(ear,FUR)
     ear.modifiers.new('s','SUBSURF').levels=1
 # large white belly patch
-belly=ellipsoid("Belly",(0,0.34,0.78),0.34,0.15,0.50); setmat(belly,BELLYM)
+belly=ellipsoid("Belly",(0,0.30,0.72),0.27,0.13,0.29); setmat(belly,BELLYM)
 belly.modifiers.new('s','SUBSURF').levels=1
 # grey face mask — smaller/centered so blue fur frames forehead + cheeks
-patch=ellipsoid("FaceMask",(0,0.44,1.49),0.25,0.12,0.33); setmat(patch,FACEM)
+patch=ellipsoid("FaceMask",(0,0.42,1.45),0.24,0.12,0.30); setmat(patch,FACEM)
 patch.modifiers.new('s','SUBSURF').levels=1
 # big black eyes + highlight
 for s in (-1,1):
-    e=ellipsoid("Eye",(s*0.165,0.52,1.57),0.145,0.10,0.165); setmat(e,EYE)
-    uvsphere("Hi",(s*0.14,0.61,1.64),0.028).data.materials.append(HILITE)
+    e=ellipsoid("Eye",(s*0.155,0.49,1.52),0.125,0.09,0.145); setmat(e,EYE)
+    uvsphere("Hi",(s*0.13,0.57,1.585),0.026).data.materials.append(HILITE)
 # nostrils + mouth
 for s in (-1,1):
-    ellipsoid("Nostril",(s*0.05,0.60,1.43),0.022,0.02,0.028).data.materials.append(NOSE)
-ellipsoid("Mouth",(0,0.58,1.35),0.10,0.04,0.032).data.materials.append(NOSE)
+    ellipsoid("Nostril",(s*0.05,0.56,1.39),0.022,0.02,0.028).data.materials.append(NOSE)
+ellipsoid("Mouth",(0,0.55,1.31),0.10,0.04,0.032).data.materials.append(NOSE)
 
 # small tapered 3-finger hands (blue felt)
 def make_hand(side):
-    wx,wy,wz=side*2.00,0.04,1.14
+    wx,wy,wz=side*1.98,0.04,1.10
     palm=ellipsoid("Palm",(wx,wy,wz),0.17,0.11,0.21); setmat(palm,FUR)
     palm.modifiers.new('s','SUBSURF').levels=1
     for dz in (0.13,0.0,-0.13):
