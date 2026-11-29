@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Canopy VR menu — CARVED STONE panel with real rock texture.
    Grey chiselled tablet floating over a jungle sky, engraved headings,
@@ -19,7 +19,8 @@
   --sky:#4a9fd8; --sky-dk:#2d79ad; --rose:#d8588f; --rose-dk:#a8336a;
   --gold:#f3c43a;
   --rad:22px; color-scheme:light;
-  --font:"Nunito",system-ui,sans-serif; --disp:"Luckiest Guy",system-ui,cursive; --round:"Fredoka",system-ui,sans-serif;
+  --tex:url("stone_tile.png"); --texd:url("stone_dark.png");
+  --font:"Nunito",system-ui,sans-serif; --disp:"Lilita One",system-ui,cursive; --round:"Fredoka",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{min-height:100%}
@@ -47,11 +48,12 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 /* ---- the stone tablet ---- */
 .shell{position:relative;border-radius:calc(var(--rad) + 14px);
   padding:16px;
-  /* layered rock: turbulence texture + mottled stone gradient */
+  /* real lit rock photo, form-shaded with a soft-light vignette */
   background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.045' numOctaves='5' seed='7'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
-   radial-gradient(120% 120% at 30% 10%, var(--stone-lt), var(--stone) 42%, var(--stone-md) 78%, var(--stone-dk) 100%);
-  background-blend-mode:overlay,normal;
+   radial-gradient(135% 125% at 28% 6%, rgba(255,255,255,.30), rgba(0,0,0,.14) 64%, rgba(0,0,0,.44) 100%),
+   var(--tex);
+  background-size:cover, 360px 360px;
+  background-blend-mode:soft-light, normal;
   border:3px solid var(--stone-dkr);
   box-shadow:
    0 2px 0 var(--carve-hi) inset,
@@ -66,11 +68,12 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
   box-shadow:0 0 0 2px rgba(255,255,255,.18) inset}
 .screen{position:relative;border-radius:var(--rad);overflow:hidden;
   background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05 0.06' numOctaves='4' seed='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n2)' opacity='0.42'/%3E%3C/svg%3E"),
-   radial-gradient(130% 120% at 50% 0%, var(--stone), var(--stone-md) 55%, var(--stone-dk) 100%);
-  background-blend-mode:overlay,normal;
+   radial-gradient(135% 125% at 50% -4%, rgba(255,255,255,.16), rgba(0,0,0,.22) 58%, rgba(0,0,0,.5) 100%),
+   var(--tex);
+  background-size:cover, 360px 360px;
+  background-blend-mode:soft-light, normal;
   border:2px solid var(--stone-dkr);
-  box-shadow:0 3px 0 var(--carve-hi) inset, 0 -8px 20px rgba(40,36,30,.3) inset}
+  box-shadow:0 3px 0 var(--carve-hi) inset, 0 -8px 20px rgba(40,36,30,.3) inset, 0 0 90px 14px rgba(30,24,16,.4) inset}
 
 /* close knob top-right (decorative) */
 .knob{position:absolute;top:-14px;right:-10px;width:46px;height:46px;border-radius:50%;z-index:6;
@@ -114,7 +117,8 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 /* each nav item is a little carved stone tablet */
 .nitem{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:13px;cursor:pointer;
   font-family:var(--round);font-weight:700;font-size:15px;color:var(--ink);position:relative;
-  background:linear-gradient(180deg, var(--stone-lt), var(--stone-md));
+  background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(0,0,0,.12)), var(--tex);
+  background-size:cover, 220px 220px;background-blend-mode:soft-light, normal;
   border:2px solid var(--stone-dkr);
   box-shadow:0 2px 0 rgba(255,255,255,.4) inset, 0 -3px 6px rgba(40,36,30,.3) inset, 0 3px 4px rgba(0,0,0,.14);
   transition:transform .12s, filter .15s}
@@ -142,9 +146,10 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 /* carved stone card / well */
 .card{position:relative;border-radius:16px;padding:16px;
   background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n3'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.07' numOctaves='3' seed='9'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n3)' opacity='0.3'/%3E%3C/svg%3E"),
-   linear-gradient(180deg, var(--well), var(--well-dk));
-  background-blend-mode:overlay,normal;
+   linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.28) 70%, rgba(0,0,0,.4)),
+   var(--texd);
+  background-size:cover, 300px 300px;
+  background-blend-mode:soft-light, normal;
   border:2px solid var(--stone-dkr);
   box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 12px rgba(40,36,30,.45) inset, 0 4px 6px rgba(0,0,0,.18)}
 .card.glow{box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 12px rgba(40,36,30,.45) inset, 0 0 0 2px var(--gold), 0 4px 10px rgba(0,0,0,.25)}
@@ -191,9 +196,10 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 /* rarity-framed cosmetic tiles (stone recessed) */
 .rar{border-radius:16px;padding:12px;border:3px solid;position:relative;overflow:hidden;cursor:pointer;transition:transform .14s;
   background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n4'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='3' seed='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n4)' opacity='0.28'/%3E%3C/svg%3E"),
-   linear-gradient(180deg,var(--well),var(--well-dk));
-  background-blend-mode:overlay,normal;
+   linear-gradient(180deg, rgba(255,255,255,.1), rgba(0,0,0,.32) 72%, rgba(0,0,0,.44)),
+   var(--texd);
+  background-size:cover, 280px 280px;
+  background-blend-mode:soft-light, normal;
   box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 -5px 10px rgba(40,36,30,.4) inset, 0 4px 6px rgba(0,0,0,.2)}
 .rar:hover{transform:translateY(-3px)}
 .rar .thumb{height:92px;display:grid;place-items:center;margin-bottom:8px}
