@@ -19,7 +19,7 @@
   --sky:#4a9fd8; --sky-dk:#2d79ad; --rose:#d8588f; --rose-dk:#a8336a;
   --gold:#f3c43a;
   --rad:22px; color-scheme:light;
-  --tex:url("stone_tile.png"); --texd:url("stone_dark.png");
+  --tex:url("stone_tile.png"); --texd:url("stone_dark.png"); --blocks:url("stone_blocks.jpg");
   --font:"Nunito",system-ui,sans-serif; --disp:"Lilita One",system-ui,cursive; --round:"Fredoka",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
@@ -48,11 +48,11 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
 /* ---- the stone tablet ---- */
 .shell{position:relative;border-radius:calc(var(--rad) + 14px);
   padding:16px;
-  /* real lit rock photo, form-shaded with a soft-light vignette */
+  /* hand-painted stone-block slab, form-shaded with a soft-light vignette */
   background:
-   radial-gradient(135% 125% at 28% 6%, rgba(255,255,255,.30), rgba(0,0,0,.14) 64%, rgba(0,0,0,.44) 100%),
-   var(--tex);
-  background-size:cover, 360px 360px;
+   radial-gradient(135% 125% at 28% 6%, rgba(255,255,255,.22), rgba(0,0,0,.12) 64%, rgba(0,0,0,.4) 100%),
+   var(--blocks);
+  background-size:cover, cover;
   background-blend-mode:soft-light, normal;
   border:3px solid var(--stone-dkr);
   box-shadow:
@@ -68,9 +68,9 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
   box-shadow:0 0 0 2px rgba(255,255,255,.18) inset}
 .screen{position:relative;border-radius:var(--rad);overflow:hidden;
   background:
-   radial-gradient(135% 125% at 50% -4%, rgba(255,255,255,.16), rgba(0,0,0,.22) 58%, rgba(0,0,0,.5) 100%),
-   var(--tex);
-  background-size:cover, 360px 360px;
+   radial-gradient(135% 125% at 50% -4%, rgba(255,255,255,.14), rgba(0,0,0,.2) 58%, rgba(0,0,0,.46) 100%),
+   var(--blocks);
+  background-size:cover, cover;
   background-blend-mode:soft-light, normal;
   border:2px solid var(--stone-dkr);
   box-shadow:0 3px 0 var(--carve-hi) inset, 0 -8px 20px rgba(40,36,30,.3) inset, 0 0 90px 14px rgba(30,24,16,.4) inset}
@@ -182,6 +182,9 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;pointe
   border:2px solid rgba(40,36,30,.3);
   box-shadow:0 2px 0 rgba(255,255,255,.3) inset, 0 3px 5px rgba(0,0,0,.12)}
 .line .ttl{font-family:var(--round);font-weight:700;color:var(--ink)}
+.modrow{cursor:pointer;transition:transform .1s}
+.modrow:hover{transform:translateX(2px)}
+.modrow.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset, 0 3px 5px rgba(0,0,0,.18)}
 .sw{width:44px;height:44px;border-radius:12px;flex:none;border:2px solid rgba(0,0,0,.3);box-shadow:0 2px 0 rgba(255,255,255,.3) inset}
 .status-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}
 .sgreen{background:#6fd04a} .samber{background:var(--amber)} .sgrey{background:var(--stone-dk)}
@@ -264,6 +267,7 @@ const I = {
   profile:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c0-4 3.4-7 7.5-7s7.5 3 7.5 7"/>',
   settings:'<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 00-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 00-2.3-1.3L13.6 2h-3.2l-.4 2.2A7 7 0 007.7 5.5l-2.3-1-2 3.4 2 1.5A7 7 0 005.3 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 002.3 1.3l.4 2.2h3.2l.4-2.2a7 7 0 002.3-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',
   news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  mod:'<path d="M12 2l8 3v6c0 5-3.5 8.3-8 11-4.5-2.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
 };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 const RAR = {COMMON:'#6fb04a',RARE:'#4a9fd8',EPIC:'#9b6bd8',LEGENDARY:'#e8962e'};
@@ -282,6 +286,8 @@ const NAV = [
  {g:'SOCIAL'},
  {id:'friends',ic:I.friends,lab:'Friends',cnt:2},
  {id:'profile',ic:I.profile,lab:'Profile'},
+ {g:'MODERATION'},
+ {id:'mod',ic:I.mod,lab:'Ranger Tools'},
  {g:'SYSTEM'},
  {id:'settings',ic:I.settings,lab:'Settings'},
  {id:'news',ic:I.news,lab:'News'},
@@ -362,6 +368,22 @@ const VIEWS = {
      </div>
    </div>`,
 
+ mod:()=>{const roster=[['Mossfoot','RANGER','sgreen'],['Vinewhip','PLAYER','sgreen'],['Barkbite','PLAYER','sgreen'],['Sapling','PLAYER','samber'],['Leaflord','PLAYER','sgreen'],['Thorny','FLAGGED','samber'],['Ridgerunner','PLAYER','sgreen']];
+   return `<div class="h1">Ranger Tools <span class="pill on" style="font-size:12px">🛡 MODERATOR</span></div>
+   <p class="sub">Visible to <b>Rangers</b> only. Every action is a <b>request</b> — the server checks your role and carries it out. The client can't kick or ban on its own.</p>
+   <div class="row">
+     <div class="card" style="flex:1;min-width:230px"><div class="lbl" style="margin-bottom:10px">Room Tools</div>
+       ${[['Freeze tag',0],['Slow mode',0],['Lock joins',0]].map(t=>`<div class="line" style="margin-bottom:8px"><div class="ttl" style="flex:1">${t[0]}</div><div class="toggle ${t[1]?'on':''}" onclick="this.classList.toggle('on');click_()"><i></i></div></div>`).join('')}
+       <div class="row" style="margin-top:10px"><button class="btn" style="flex:1;justify-content:center" onclick="modAct('Unequip props for')">UNEQUIP PROPS</button></div>
+       <div class="row" style="margin-top:8px"><button class="btn" style="flex:1;justify-content:center" onclick="modAct('Reset round in')">RESET ROUND</button></div>
+     </div>
+     <div class="card" style="flex:1.25;min-width:270px"><div class="lbl" style="margin-bottom:10px">Players · ${roster.length} in ridge</div>
+       <div class="list" style="gap:7px;max-height:232px;overflow:auto">${roster.map(p=>`<div class="line modrow" style="padding:9px 12px" data-nm="${p[0]}" onclick="modPick(this)"><span class="status-dot ${p[2]}"></span><div class="ttl" style="flex:1">${p[0]}</div><span class="pill ${p[1]==='FLAGGED'?'off':'off'}" style="font-size:10px">${p[1]}</span></div>`).join('')}</div>
+       <div class="row" style="margin-top:12px"><button class="btn sky" style="flex:1;justify-content:center" onclick="modAct('Mute')">MUTE</button><button class="btn amber" style="flex:1;justify-content:center" onclick="modAct('Kick')">KICK</button><button class="btn rose" style="flex:1;justify-content:center" onclick="modAct('Ban')">BAN</button></div>
+       <div id="modbar" style="margin-top:12px;font-family:var(--round);font-weight:700;color:var(--ink-soft);font-size:13px;min-height:18px">Select a player to act on.</div>
+     </div>
+   </div>`},
+
  settings:()=>`<div class="h1">Settings</div><p class="sub">Audio · comfort · controls.</p>
    <div class="row">
      <div class="card" style="flex:1;min-width:260px"><div class="lbl" style="margin-bottom:10px">Audio</div>
@@ -383,13 +405,16 @@ function click_(){try{actx=actx||new (window.AudioContext||window.webkitAudioCon
 const nav=document.getElementById('nav'), view=document.getElementById('view'), sh=document.getElementById('sh');
 nav.innerHTML=NAV.map(n=>n.g?`<div class="grp">${n.g}</div>`:`<div class="nitem" data-id="${n.id}" onclick="go('${n.id}')">${svg(n.ic)}<span class="lab">${n.lab}</span>${n.cnt?`<span class="cnt">${n.cnt}</span>`:''}</div>`).join('');
 let cur='';
-function go(id){ if(id===cur)return; cur=id; click_();
+function go(id){ if(id===cur)return; cur=id; click_(); if(id==='mod')modSel=null;
   document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
   sh.classList.remove('hidden');
   setTimeout(()=>{ view.innerHTML=`<div class="view">${VIEWS[id]()}</div>`; sh.classList.add('hidden');
     requestAnimationFrame(()=>document.querySelectorAll('.bar>i').forEach(b=>{const w=b.style.width;b.style.width='0';requestAnimationFrame(()=>b.style.width=w)}));
   }, 150+Math.random()*120);
 }
+let modSel=null;
+function modPick(el){document.querySelectorAll('.modrow').forEach(r=>r.classList.remove('sel'));el.classList.add('sel');modSel=el.dataset.nm;click_();const b=document.getElementById('modbar');if(b)b.textContent='Selected: '+modSel;}
+function modAct(a){click_();const b=document.getElementById('modbar');if(!b)return;if(!modSel){b.textContent='Select a player first.';return;}b.innerHTML='⏳ '+a+' '+modSel+' — request sent, awaiting server confirmation…';}
 function fakeJoin(btn){const t=btn.textContent;btn.textContent='CONNECTING…';btn.disabled=true;click_();setTimeout(()=>{btn.textContent='✓ JOINED';setTimeout(()=>{btn.textContent=t;btn.disabled=false;},1200)},1100)}
 go('home');
 </script>
